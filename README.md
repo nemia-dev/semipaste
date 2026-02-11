@@ -1,5 +1,28 @@
 # wklejsrednik
 
+Aplikacja webowa do wklejania fragmentów kodu i udostępniania ich innym użytkownikom.
+
+Projekt powstał jako projekt zespołowy na uniwersytecie.
+
+## Pochodzenie projektu
+
+Fork projektu zespołowego, w którym brałem udział.
+
+Oryginalne repozytorium: https://github.com/jpalczewski/semipaste
+
+Projekt realizowany w zespole.
+
+## Mój wkład
+
+W projekcie odpowiadałem głównie za backend, w szczególności:
+- implementację modeli danych
+- stworzenie API w GraphQL
+- logikę aplikacji po stronie serwera
+
+Następnie zaangażowałem się również we frontend, zajmując się:
+- warstwą UI
+- integracją frontendu z API
+
 ## Usage
 ```bash
 # about a few minutes in order to build everything
