@@ -1,36 +1,61 @@
-# syntax = docker/dockerfile:1
-FROM node:16.14.2-alpine AS appbuild
-WORKDIR /app
-COPY package.json yarn.lock tsconfig.json schema.graphql ./
-#COPY .babelrc ./
-RUN --mount=type=cache,id=yarn,target=/usr/local/share/.cache/yarn  mkdir "/node" && \
-     yarn install  && \
-     adduser --disabled-password  app && \
-     chown -R app:app /app /node && \
-     sed -i "s/localhost:8000/backend:8000/g" package.json
-COPY src/ ./src/
-COPY public/ ./public/
+# syntax=docker/dockerfile:1.7
 
-RUN yarn relay
+ARG NODE_VERSION=22
+
+#############
+# BASE
+#############
+
+FROM node:${NODE_VERSION}-alpine AS base
+
+ENV APP_HOME=/app
+
+WORKDIR ${APP_HOME}
+
+RUN addgroup -g 1000 app \
+    && adduser -D -u 1000 -G app app
+
+#############
+# DEPS
+#############
+
+FROM base AS deps
+
+COPY package.json ./
+COPY package-lock.json* ./
+COPY yarn.lock* ./
+COPY pnpm-lock.yaml* ./
+
+RUN --mount=type=cache,target=/root/.npm \
+    if [ -f package-lock.json ]; then npm ci; \
+    elif [ -f yarn.lock ]; then corepack enable && yarn install --frozen-lockfile; \
+    elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile; \
+    else npm install; \
+    fi
+
+#############
+# DEV
+#############
+
+FROM base AS dev
+
+ENV NODE_ENV=development
+
+COPY --from=deps ${APP_HOME}/node_modules ./node_modules
+COPY --chown=app:app . .
 
 USER app
 
-CMD yarn fast-start
+#############
+# BUILD
+#############
 
-# Build Stage 2
-# FROM node:10.15.2-alpine
+FROM base AS build
 
-# WORKDIR /usr/src/app
+ENV NODE_ENV=production
 
-# COPY package.json ./
+COPY --from=deps ${APP_HOME}/node_modules ./node_modules
+COPY --chown=app:app . .
 
-# COPY .babelrc ./
-
-# RUN yarn
-
-# #COPY --from=appbuild /usr/src/app/dist ./dist
-# COPY --from=appbuild /usr/src/app/ .
-
-# EXPOSE 4002
-
-# CMD yarn start
+RUN if grep -q '"relay"' package.json; then npm run relay; else echo "No relay script"; fi \
+    && npm run build

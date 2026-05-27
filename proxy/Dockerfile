@@ -1,15 +1,42 @@
-FROM node:16.14.0-alpine AS appbuild
+# syntax=docker/dockerfile:1.7
+
+ARG NODE_VERSION=22
+ARG NGINX_VERSION=1.27-alpine
+
+#############
+# FRONTEND BUILD
+#############
+
+FROM node:${NODE_VERSION}-alpine AS frontend-build
+
 WORKDIR /app
-COPY package.json yarn.lock tsconfig.json schema.graphql .babelrc setup.js ./
-#COPY .babelrc ./
-RUN --mount=type=cache,id=yarn,target=/usr/local/share/.cache/yarn/v6   \
-     yarn install
-COPY src/ ./src/
-COPY public/ ./public/
 
-RUN yarn build
+RUN corepack enable
 
+COPY frontend/package.json ./
+COPY frontend/package-lock.json* ./
+COPY frontend/yarn.lock* ./
+COPY frontend/pnpm-lock.yaml* ./
 
-FROM nginx:1.21-alpine AS server
-COPY --from=appbuild /app/build /usr/share/nginx/html
-EXPOSE 80
+RUN --mount=type=cache,target=/root/.npm \
+    if [ -f package-lock.json ]; then npm ci; \
+    elif [ -f yarn.lock ]; then yarn install --frozen-lockfile; \
+    elif [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; \
+    else npm install; \
+    fi
+
+COPY frontend/ ./
+
+RUN if grep -q '"relay"' package.json; then npm run relay; else echo "No relay script"; fi \
+    && npm run build
+
+#############
+# NGINX
+#############
+
+FROM nginx:${NGINX_VERSION}
+
+COPY nginx/templates /etc/nginx/templates
+COPY nginx/prod.conf.template /etc/nginx/templates/nginx.conf.template
+
+COPY --from=frontend-build /app/dist /usr/share/nginx/html

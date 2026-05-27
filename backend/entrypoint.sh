@@ -1,13 +1,9 @@
 #!/bin/sh
-# https://github.com/cookiecutter/cookiecutter-django/blob/master/%7B%7Bcookiecutter.project_slug%7D%7D/compose/production/django/entrypoint
-
 
 # set -o errexit
 # set -o pipefail
 # set -o nounset
 export PATH=$(echo /venv/backend*/bin):$PATH
-
-
 
 postgres_ready() {
 python << END
