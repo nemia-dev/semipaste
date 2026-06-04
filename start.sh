@@ -7,8 +7,8 @@ PORT="${PORT:-8000}"
 
 DJANGO_MANAGE="${DJANGO_MANAGE:-manage.py}"
 
-DJANGO_ASGI_APPLICATION="${DJANGO_ASGI_APPLICATION:-backend.asgi:application}"
-DJANGO_WSGI_APPLICATION="${DJANGO_WSGI_APPLICATION:-backend.wsgi:application}"
+DJANGO_ASGI_APPLICATION="${DJANGO_ASGI_APPLICATION:-project.asgi:application}"
+DJANGO_WSGI_APPLICATION="${DJANGO_WSGI_APPLICATION:-project.wsgi:application}"
 
 GUNICORN_APP="${GUNICORN_APP:-${DJANGO_ASGI_APPLICATION}}"
 GUNICORN_WORKER_CLASS="${GUNICORN_WORKER_CLASS:-uvicorn.workers.UvicornWorker}"
@@ -17,8 +17,8 @@ GUNICORN_THREADS="${GUNICORN_THREADS:-4}"
 GUNICORN_TIMEOUT="${GUNICORN_TIMEOUT:-60}"
 GUNICORN_MAX_REQUESTS="${GUNICORN_MAX_REQUESTS:-500}"
 
-CELERY_APP="${CELERY_APP:-backend.celery}"
-CELERY_BROKER_URL="${CELERY_BROKER_URL:-redis://redis:6379/0}"
+CELERY_APP="${CELERY_APP:-project.celery_app}"
+CELERY_BROKER_URL="${CELERY_BROKER_URL:-${REDIS_URL:-redis://redis:6379/0}}"
 CELERY_LOGLEVEL="${CELERY_LOGLEVEL:-INFO}"
 CELERY_WORKER_HOSTNAME="${CELERY_WORKER_HOSTNAME:-${HOSTNAME:-celery}}"
 
@@ -29,9 +29,9 @@ log() {
 }
 
 sync_dev_deps() {
-  if [[ -f "pyproject.toml" && -f "uv.lock" ]]; then
+  if [[ -f "pyproject.toml" ]]; then
     log "Syncing development dependencies"
-    uv sync --frozen --active
+    uv sync --active
   fi
 }
 
@@ -40,6 +40,9 @@ run_dev() {
 
   log "Applying migrations"
   python "${DJANGO_MANAGE}" migrate --noinput
+
+  log "Collecting static files"
+  python "${DJANGO_MANAGE}" collectstatic --noinput
 
   log "Starting Django development server"
   exec python -u "${DJANGO_MANAGE}" runserver "0.0.0.0:${PORT}"
@@ -127,7 +130,7 @@ run_flower() {
 }
 
 check_backend_health() {
-  curl --fail --silent "http://127.0.0.1:${PORT}/health/" > /dev/null
+  curl --fail --silent "http://127.0.0.1:${PORT}/graphql/v1/" >/dev/null
 }
 
 check_celery_health() {
@@ -161,19 +164,19 @@ case "${MODE}" in
     run_staticfiles
     ;;
 
-  celery)
+  celery|celeryworker)
     run_celery
     ;;
 
-  celery-dev)
+  celery-dev|celeryworker-dev)
     run_celery_dev
     ;;
 
-  celery-beat)
+  celery-beat|celerybeat)
     run_celery_beat
     ;;
 
-  celery-beat-dev)
+  celery-beat-dev|celerybeat-dev)
     run_celery_beat_dev
     ;;
 

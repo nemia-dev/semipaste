@@ -1,41 +1,43 @@
 # Standard Library
-import os
-from datetime import timedelta
-from distutils.debug import DEBUG
 from pathlib import Path
 
+from celery.schedules import crontab
 # 3rd-Party
-import dj_email_url
-import environ
 from configurations import Configuration, values
 
-env = environ.Env(
-    # set casting, default value
-    DEBUG=(bool, False)
-)
+from project.env import BASE_DIR, env
+from project.helpers import parse_env_bool, resolve_database_settings, resolve_email_settings
+
+DATABASE_SOURCE, DATABASE_SETTINGS = resolve_database_settings()
+EMAIL_SETTINGS = resolve_email_settings()
 
 
 class Common(Configuration):
-    BASE_DIR = Path(__file__).resolve().parent.parent
+
+    APP_NAME = env('APP_NAME', default=env('APP', default='project'))
+    ENV_VERSION = env('ENV_VERSION', default='dev')
 
     SECRET_KEY = values.SecretValue(environ_name='SECRET_KEY', environ_prefix=None)
 
-    DEBUG = True
+    DEBUG = parse_env_bool('DEBUG', False)
 
-    ALLOWED_HOSTS = ['backend', 'localhost']
+    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', ['backend', 'localhost'])
+    CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', [])
 
     INSTALLED_APPS = [
-        'users',
         'django.contrib.admin',
         'django.contrib.auth',
         'django.contrib.contenttypes',
         'django.contrib.sessions',
         'django.contrib.messages',
         'django.contrib.staticfiles',
-        "django_filters",
-        "graphene_django",
-        'pastes',
-        'reports',
+        'django_filters',
+        'gqlauth',
+        'strawberry_django',
+        'apps.users',
+        'apps.pastes',
+        'apps.reports',
+        'apps.core',
     ]
 
     MIDDLEWARE = [
@@ -47,29 +49,13 @@ class Common(Configuration):
         'django.contrib.auth.middleware.AuthenticationMiddleware',
         'django.contrib.messages.middleware.MessageMiddleware',
         'django.middleware.clickjacking.XFrameOptionsMiddleware',
-        "django.contrib.auth.middleware.AuthenticationMiddleware",
     ]
 
-    GRAPHENE = {
-        "SCHEMA": "schema.schema_v1",
-        "MIDDLEWARE": [
-            "graphql_jwt.middleware.JSONWebTokenMiddleware",
-            "graphene_django.debug.DjangoDebugMiddleware",
-        ],
-    }
-
-    AUTHENTICATION_BACKENDS = [
-        "graphql_jwt.backends.JSONWebTokenBackend",
-        "django.contrib.auth.backends.ModelBackend",
+    ADMINS = [
+        ("Semipaste Admin", env.str("ADMIN_EMAIL", "admin@localhost")),
     ]
 
-    GRAPHQL_JWT = {
-        "JWT_VERIFY_EXPIRATION": True,
-        "JWT_EXPIRATION_DELTA": timedelta(minutes=7),
-        "JWT_REFRESH_EXPIRATION_DELTA": timedelta(days=4),
-    }
-
-    ROOT_URLCONF = 'backend.urls'
+    ROOT_URLCONF = 'project.urls'
 
     TEMPLATES = [
         {
@@ -87,14 +73,19 @@ class Common(Configuration):
         },
     ]
 
-    WSGI_APPLICATION = 'backend.wsgi.application'
+    WSGI_APPLICATION = 'project.wsgi.application'
 
-    # Database
-    # https://docs.djangoproject.com/en/4.0/ref/settings/#databases
+    DB_SOURCE = DATABASE_SOURCE.value
+    DB_HOST = DATABASE_SETTINGS['HOST']
+    DB_NAME = DATABASE_SETTINGS['NAME']
+    DB_USER = DATABASE_SETTINGS['USER']
+    DB_PASS = DATABASE_SETTINGS['PASSWORD']
+    DB_PORT = DATABASE_SETTINGS['PORT']
+    DATABASES = {
+        'default': DATABASE_SETTINGS,
+    }
 
     AUTH_USER_MODEL = 'users.User'
-    # Password validation
-    # https://docs.djangoproject.com/en/4.0/ref/settings/#auth-password-validators
 
     AUTH_PASSWORD_VALIDATORS = [
         {
@@ -111,56 +102,56 @@ class Common(Configuration):
         },
     ]
 
-    # Internationalization
-    # https://docs.djangoproject.com/en/4.0/topics/i18n/
+    AUTHENTICATION_BACKENDS = [
+        "django.contrib.auth.backends.ModelBackend",
+    ]
 
     LANGUAGE_CODE = 'pl-pl'
-
     TIME_ZONE = 'Europe/Warsaw'
-
     USE_I18N = True
-
     USE_TZ = True
 
-    # Static files (CSS, JavaScript, Images)
-    # https://docs.djangoproject.com/en/4.0/howto/static-files/
+    STATIC_URL = '/static/'
+    STATIC_ROOT = Path(env.str('DJANGO_STATIC_ROOT', BASE_DIR / 'staticfiles'))
+    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
-    STATIC_URL = 'static/'
-
-    # Default primary key field type
-    # https://docs.djangoproject.com/en/4.0/ref/settings/#default-auto-field
+    MEDIA_URL = '/media/'
+    MEDIA_ROOT = Path(env.str('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
 
     DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-    STATIC_ROOT = BASE_DIR / "staticfiles"
-    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
-    if os.environ.get('DATABASE_URL') is not None:
-        DATABASES = {
-            'default': env.db(),
-        }
+    EMAIL_BACKEND = EMAIL_SETTINGS['EMAIL_BACKEND']
+    EMAIL_FILE_PATH = EMAIL_SETTINGS.get('EMAIL_FILE_PATH', '')
+    EMAIL_HOST_USER = EMAIL_SETTINGS['EMAIL_HOST_USER']
+    EMAIL_HOST_PASSWORD = EMAIL_SETTINGS['EMAIL_HOST_PASSWORD']
+    EMAIL_HOST = EMAIL_SETTINGS['EMAIL_HOST']
+    EMAIL_PORT = EMAIL_SETTINGS['EMAIL_PORT']
+    EMAIL_USE_TLS = EMAIL_SETTINGS['EMAIL_USE_TLS']
+    EMAIL_USE_SSL = EMAIL_SETTINGS['EMAIL_USE_SSL']
+    EMAIL_TIMEOUT = EMAIL_SETTINGS['EMAIL_TIMEOUT']
+    DEFAULT_FROM_EMAIL = env.str('DEFAULT_FROM_EMAIL', 'noreply@localhost')
+    SERVER_EMAIL = env.str('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+
+    CELERY_BROKER_URL = env.str("CELERY_BROKER_URL")
+    CELERY_RESULT_BACKEND = env.str("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
+    CELERY_TIMEZONE = "Europe/Warsaw"
+    CELERY_TASK_TRACK_STARTED = True
+    CELERY_TASK_TIME_LIMIT = 30 * 60
+
+    CELERY_BEAT_SCHEDULE = {
+        "clear-old-verification-tokens-every-night": {
+            "task": "apps.users.tasks.clear_old_tokens",
+            "schedule": crontab(hour=3, minute=0),
+        },
+    }
 
 
 class Dev(Common):
-    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-
-    if os.environ.get('EMAIL_URL') is not None:
-        email_config = dj_email_url.config()
-        EMAIL_FILE_PATH = email_config['EMAIL_FILE_PATH']
-        EMAIL_HOST_USER = email_config['EMAIL_HOST_USER']
-        EMAIL_HOST_PASSWORD = email_config['EMAIL_HOST_PASSWORD']
-        EMAIL_HOST = email_config['EMAIL_HOST']
-        EMAIL_PORT = email_config['EMAIL_PORT']
-        EMAIL_BACKEND = email_config['EMAIL_BACKEND']
-        EMAIL_USE_TLS = email_config['EMAIL_USE_TLS']
-        EMAIL_USE_SSL = email_config['EMAIL_USE_SSL']
-        EMAIL_TIMEOUT = email_config['EMAIL_TIMEOUT']
-
-    MEDIA_URL = '/media/'
-    MEDIA_ROOT = os.path.join(Common.BASE_DIR, 'media/')
+    DEBUG = parse_env_bool('DEBUG', True)
 
     LOGGING = {
-        'version': 1,  # the dictConfig format version
-        'disable_existing_loggers': False,  # retain the default loggers
+        'version': 1,
+        'disable_existing_loggers': False,
         'handlers': {
             'console': {
                 'class': 'logging.StreamHandler',
@@ -169,11 +160,6 @@ class Dev(Common):
                 'class': 'logging.StreamHandler',
                 'formatter': 'standard3',
             },
-            # 'file': {
-            #     'level': 'DEBUG',
-            #     'class': 'logging.FileHandler',
-            #     'filename': 'debug.log',
-            # },
         },
         'formatters': {
             'standard3': {
@@ -191,9 +177,6 @@ class Dev(Common):
         'root': {'handlers': ['console-fmt'], 'level': 'DEBUG'},
         'level': 'DEBUG',
     }
-    CELERY_TIMEZONE = "Europe/Warsaw"
-    CELERY_TASK_TRACK_STARTED = True
-    CELERY_TASK_TIME_LIMIT = 30 * 60
 
     INSTALLED_APPS = Common.INSTALLED_APPS + [
         'django_extensions',
@@ -209,18 +192,12 @@ class Dev(Common):
     """
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/4.0/howto/deployment/checklist/
-
-
 class Prod(Common):
     DEBUG = False
-
-    ALLOWED_HOSTS = ['proxy', 'backend']
+    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', ['proxy', 'backend'])
 
 
 class CI(Common):
-
     EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
     email_config = ''
     DATABASES = {

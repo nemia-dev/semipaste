@@ -9,7 +9,7 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
     os.environ.setdefault('DJANGO_CONFIGURATION', 'Dev')
     try:
         # 3rd-Party

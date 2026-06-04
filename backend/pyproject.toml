@@ -1,57 +1,64 @@
 [project]
-name = "semipaste-backend"
+name = "semipaste_backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.10,<4.0"
 authors = [
-    "Michał Stolarczyk",
-    "Feliks Olszewski",
-    "Marek Stefański",
-    "Adam Zalewski",
-    "Jacek Palczewski <jpalczewski@gmail.com>"
+    { name = "nemia-dev" },
+]
+dependencies = [
+    "django>=4.0.4,<5.0.0",
+    "psycopg2>=2.9.3,<3.0.0",
+    "djangorestframework>=3.13.1,<4.0.0",
+    "pyjwt>=2.3.0,<3.0.0",
+    "django-environ>=0.8.1,<0.9.0",
+    "django-filter>=21.1,<22.0",
+    "uvicorn[standard]>=0.17.6,<0.18.0",
+    "gunicorn>=20.1.0,<21.0.0",
+    "whitenoise[brotli]>=6.0.0,<7.0.0",
+    "django-configurations[cache,database,email,search]>=2.3.2,<3.0.0",
+    "celery[redis]>=5.2.3,<6.0.0",
+    "redis>=4.2.1,<5.0.0",
+    "watchfiles>=1.1.1,<2.0.0",
+    "setuptools==59.6.0",
+    "pillow>=11.2.1,<12.0.0",
+    "pygments>=2.12.0,<3.0.0",
+    "sphinx>=4.5.0,<5.0.0",
+    "sphinx-rtd-theme>=1.0.0,<2.0.0",
+    "django-extensions>=3.1.5,<4.0.0",
+    "celery-types>=0.26.0",
+    "strawberry-graphql-django>=0.2.5",
+    "strawberry-django-auth>=0.379.1",
+    "uuid>=1.30",
+    "strawberry-graphql>=0.316.0",
+    "pytest>=7.4.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.1.2,<8.0.0",
+    "pytest-django>=4.5.2,<5.0.0",
+    "pytest-cov>=3.0.0,<4.0.0",
+    "flake8>=4.0.1,<5.0.0",
+    "isort>=5.10.1,<6.0.0",
+    "black>=22.1.0,<23.0.0",
+    "factory-boy>=3.2.1,<4.0.0",
+    "faker>=13.7.0,<14.0.0",
+    "bpython>=0.22.1,<0.23.0",
 ]
 
 
-[tool.poetry.dependencies]
-python = "^3.10"
-Django = "^4.0.4"
-psycopg2 = "^2.9.3"
-djangorestframework = "^3.13.1"
-PyJWT = "^2.3.0"
-django-environ = "^0.8.1"
-graphene = { git = "https://github.com/graphql-python/graphene", rev = "v3.0.0" }
-django-filter = "^21.1"
-graphene-django = { git = "https://github.com/graphql-python/graphene-django", rev = "f6ec0689c18929344c79ae363d2e3d5628fa4a2d" }
-uvicorn = { extras = ["standard"], version = "^0.17.6" }
-gunicorn = "^20.1.0"
-whitenoise = { extras = ["brotli"], version = "^6.0.0" }
-django-graphql-jwt = "^0.3.4"
-django-configurations = { extras = ["cache", "database", "email", "search"], version = "^2.3.2" }
-celery = { extras = ["redis"], version = "^5.2.3" }
-redis = "^4.2.1"
-watchfiles = "^0.13"
-setuptools = "59.6.0"
-Pillow = "^9.1.0"
-Pygments = "^2.12.0"
-Sphinx = "^4.5.0"
-sphinx-rtd-theme = "^1.0.0"
-django-extensions = "^3.1.5"
-[tool.poetry.dev-dependencies]
-pytest = "^7.1.2"
-pytest-django = "^4.5.2"
-pytest-cov = "^3.0.0"
-flake8 = "^4.0.1"
-isort = "^5.10.1"
-black = "^22.1.0"
-factory-boy = "^3.2.1"
-Faker = "^13.7.0"
-bpython = "^0.22.1"
-
-
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.uv]
+package = false
+
+[tool.setuptools.packages.find]
+include = ["apps*", "project*"]
+exclude = ["tests*"]
 
 [tool.ruff]
 target-version = "py314"

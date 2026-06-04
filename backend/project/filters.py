@@ -1,29 +1,29 @@
-# Standard Library
-from enum import Enum
+TEXT_FILTERS = [
+    "exact",
+    "icontains",
+    "istartswith",
+    "iexact",
+    "contains",
+    "endswith",
+    "iendswith",
+]
 
+DATE_FILTERS = [
+    "exact",
+    "gte",
+    "lte",
+    "range",
+]
 
-class DefaultFilterClasses(Enum):
-    DEFAULT_TEXT = [
-        'exact',
-        'icontains',
-        'istartswith',
-        'iexact',
-        'contains',
-        'endswith',
-        'iendswith',
-    ]
-    DEFAULT_DATE = ['exact', 'gte', 'lte', 'range']
-
-
-PasteBinFilterFields = {
-    'id': ['exact'],
-    'title': DefaultFilterClasses.DEFAULT_TEXT.value,
-    'text': DefaultFilterClasses.DEFAULT_TEXT.value,
-    'date_of_creation': DefaultFilterClasses.DEFAULT_DATE.value,
-    'visible': ['exact'],
-    'expire_after': ['exact'],
-    'date_of_expiry': DefaultFilterClasses.DEFAULT_DATE.value,
-    'author': ['exact'],
-    'language': ['exact'],
-    'author__username': DefaultFilterClasses.DEFAULT_TEXT.value,
+PASTEBIN_FILTER_FIELDS = {
+    "id": ["exact"],
+    "title": TEXT_FILTERS,
+    "text": TEXT_FILTERS,
+    "date_of_creation": DATE_FILTERS,
+    "visible": ["exact"],
+    "expire_after": ["exact"],
+    "date_of_expiry": DATE_FILTERS,
+    "author": ["exact"],
+    "language": ["exact"],
+    "author__username": TEXT_FILTERS,
 }

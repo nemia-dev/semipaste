@@ -1,20 +1,25 @@
-name: "${APP:-semipaste}-${ENV_VERSION:-local}"
+name: "${APP}-${ENV_VERSION}"
 
 #############
 # COMMON ANCHORS
 #############
 
+x-database-env: &database_env
+  POSTGRES_DB: ${CONTAINER_DATABASE_NAME:-postgres}
+  POSTGRES_USER: ${CONTAINER_DATABASE_USER:-postgres}
+  POSTGRES_PASSWORD: ${CONTAINER_DATABASE_PASS:-password}
+
 x-backend-base: &backend_base
   build:
-    context: ./backend
-    dockerfile: Dockerfile
+    context: .
+    dockerfile: backend/Dockerfile
+  entrypoint: ["bash", "/app/entrypoint.sh"]
   env_file:
     - .env
-  restart: unless-stopped
   networks:
     - app_network
   depends_on:
-    db:
+    database:
       condition: service_healthy
       required: false
     redis:
@@ -23,42 +28,54 @@ x-backend-base: &backend_base
 x-backend-dev: &backend_dev
   <<: *backend_base
   build:
-    context: ./backend
-    dockerfile: Dockerfile
+    context: .
+    dockerfile: backend/Dockerfile
     target: dev
   environment:
-    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-backend.settings}
+    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-project.settings}
     DJANGO_CONFIGURATION: ${DJANGO_CONFIGURATION:-Dev}
-    DOCKER_ENV: dev
-    EMAIL_URL: smtp://mailhog:1025
+    DJANGO_STATIC_ROOT: /app/staticfiles
+    DJANGO_MEDIA_ROOT: /app/media
+    EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+    EMAIL_HOST: ${EMAIL_HOST:-mailhog}
+    EMAIL_PORT: ${EMAIL_PORT:-1025}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-False}
+    EMAIL_USE_SSL: ${EMAIL_USE_SSL:-False}
+    EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-10}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@localhost}
+    SERVER_EMAIL: ${SERVER_EMAIL:-noreply@localhost}
     PYTHONUNBUFFERED: "1"
   volumes:
     - ./backend:/app
-    - /app/.venv
-    - django_static:/app/staticfiles
-    - media:/app/media
+    - ./start.sh:/app/start.sh:ro
+    - django_static_volume:/app/staticfiles
+    - media_volume:/app/media
 
 x-backend-prod: &backend_prod
   <<: *backend_base
   build:
-    context: ./backend
-    dockerfile: Dockerfile
+    context: .
+    dockerfile: backend/Dockerfile
     target: prod
   environment:
-    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-backend.settings}
+    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-project.settings}
     DJANGO_CONFIGURATION: ${DJANGO_CONFIGURATION:-Prod}
-    DOCKER_ENV: prod
+    DJANGO_STATIC_ROOT: /app/staticfiles
+    DJANGO_MEDIA_ROOT: ${MEDIA_ROOT_PATH:-/srv/semipaste/media}
     PYTHONUNBUFFERED: "1"
   volumes:
-    - django_static:/app/staticfiles
-    - media:/app/media
+    - django_static_volume:/app/staticfiles
+    - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}
 
 x-backend-healthcheck: &backend_healthcheck
-  test: ["CMD", "sh", "/app/start.sh", "healthcheck"]
-  interval: 10s
-  timeout: 5s
-  retries: 12
-  start_period: 20s
+  healthcheck:
+    test: ["CMD", "bash", "/app/start.sh", "healthcheck"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 20s
 
 x-nginx-base: &nginx_base
   image: nginx:1.27-alpine
@@ -67,13 +84,15 @@ x-nginx-base: &nginx_base
     BACKEND_PORT: ${BACKEND_PORT:-8000}
     FRONTEND_PORT: ${FRONTEND_PORT:-3000}
     HTTP_PORT: 80
+    STATIC_ROOT_PATH: /srv/semipaste/staticfiles
+    MEDIA_ROOT_PATH: ${MEDIA_ROOT_PATH:-/srv/semipaste/media}
     NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
   networks:
     - app_network
   volumes:
-    - ./nginx/templates:/etc/nginx/templates:ro
-    - django_static:/code/apps_static:ro
-    - media:/code/media:ro
+    - ./proxy/templates:/etc/nginx/templates/includes:ro
+    - django_static_volume:/srv/semipaste/staticfiles:ro
+    - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}:ro
 
 #############
 # SERVICES
@@ -84,70 +103,56 @@ services:
   # DATABASE
   #############
 
-  db:
+  database:
     image: postgres:${POSTGRES_VERSION:-16-alpine}
-    restart: unless-stopped
-    env_file:
-      - .env
     environment:
-      POSTGRES_DB: ${DATABASE_NAME:-postgres}
-      POSTGRES_USER: ${DATABASE_USER:-postgres}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-password}
+      <<: *database_env
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-postgres} -d ${DATABASE_NAME:-postgres}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${CONTAINER_DATABASE_USER:-postgres} -d ${CONTAINER_DATABASE_NAME:-postgres}"
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db_data_volume:/var/lib/postgresql/data
     networks:
       - app_network
     profiles:
-      - dev
-      - prod
-      - preview
-      - db
+      - db-container
 
   redis:
     image: redis:${REDIS_VERSION:-7-alpine}
-    restart: unless-stopped
     command: redis-server --save 60 1 --loglevel warning
     volumes:
-      - redis_data:/data
+      - redis_data_volume:/data
     networks:
       - app_network
-    profiles:
-      - dev
-      - prod
-      - preview
 
   #############
   # BACKEND
   #############
 
   backend-dev:
-    <<: *backend_dev
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-backend-dev"
+    <<: [ *backend_prod, *backend_healthcheck ]
+    container_name: "${APP}-${ENV_VERSION}-backend-dev"
     hostname: backend
-    command: ["sh", "/app/start.sh", "dev"]
-    healthcheck:
-      <<: *backend_healthcheck
+    command: ["bash", "/app/start.sh", "dev"]
     expose:
       - "${BACKEND_PORT:-8000}"
     profiles:
       - dev
 
   backend:
-    <<: *backend_prod
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-backend"
+    <<: [ *backend_prod, *backend_healthcheck ]
+    container_name: "${APP}-${ENV_VERSION}-backend"
     hostname: backend
-    command: ["sh", "/app/start.sh", "prod"]
-    healthcheck:
-      <<: *backend_healthcheck
-      start_period: 30s
+    command: ["bash", "/app/start.sh", "prod"]
     depends_on:
-      db:
+      database:
         condition: service_healthy
         required: false
       redis:
@@ -161,30 +166,33 @@ services:
     profiles:
       - prod
       - preview
+      - traefik
 
   migrations:
     <<: *backend_prod
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-migrations"
-    command: ["sh", "/app/start.sh", "migrations"]
+    container_name: "${APP}-${ENV_VERSION}-migrations"
+    command: ["bash", "/app/start.sh", "migrations"]
     restart: "no"
     depends_on:
-      db:
+      database:
         condition: service_healthy
         required: false
     profiles:
       - prod
       - preview
+      - traefik
 
   staticfiles:
     <<: *backend_prod
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-staticfiles"
-    command: ["sh", "/app/start.sh", "staticfiles"]
+    container_name: "${APP}-${ENV_VERSION}-staticfiles"
+    command: ["bash", "/app/start.sh", "staticfiles"]
     restart: "no"
     volumes:
-      - django_static:/app/staticfiles
+      - django_static_volume:/app/staticfiles
     profiles:
       - prod
       - preview
+      - traefik
 
   #############
   # FRONTEND
@@ -195,11 +203,16 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: dev
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-frontend-dev"
+    container_name: "${APP}-${ENV_VERSION}-frontend-dev"
     hostname: frontend
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
     env_file:
       - .env
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+      VITE_HOST: "0.0.0.0"
+      VITE_PORT: ${FRONTEND_PORT:-3000}
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -215,9 +228,15 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: build
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-frontend-build"
+    container_name: "${APP}-${ENV_VERSION}-frontend-build"
+    command: ["sh", "-c", "rm -rf /dist/* && cp -r /app/dist/. /dist/"]
+    volumes:
+      - frontend_dist_volume:/dist
+    restart: "no"
     profiles:
-      - build
+      - preview
+      - prod
+      - traefik
 
   #############
   # CELERY
@@ -225,9 +244,9 @@ services:
 
   celeryworker-dev:
     <<: *backend_dev
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-celeryworker-dev"
+    container_name: "${APP}-${ENV_VERSION}-celeryworker-dev"
     hostname: celeryworker
-    command: ["sh", "/app/start.sh", "celeryworker"]
+    command: ["bash", "/app/start.sh", "celery-dev"]
     depends_on:
       backend-dev:
         condition: service_healthy
@@ -238,9 +257,9 @@ services:
 
   celerybeat-dev:
     <<: *backend_dev
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-celerybeat-dev"
+    container_name: "${APP}-${ENV_VERSION}-celerybeat-dev"
     hostname: celerybeat
-    command: ["sh", "/app/start.sh", "celerybeat"]
+    command: ["bash", "/app/start.sh", "celery-beat-dev"]
     depends_on:
       backend-dev:
         condition: service_healthy
@@ -253,9 +272,9 @@ services:
 
   celeryworker:
     <<: *backend_prod
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-celeryworker"
+    container_name: "${APP}-${ENV_VERSION}-celeryworker"
     hostname: celeryworker
-    command: ["sh", "/app/start.sh", "celeryworker"]
+    command: ["bash", "/app/start.sh", "celery"]
     depends_on:
       backend:
         condition: service_healthy
@@ -264,12 +283,13 @@ services:
     profiles:
       - prod
       - preview
+      - traefik
 
   celerybeat:
     <<: *backend_prod
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-celerybeat"
+    container_name: "${APP}-${ENV_VERSION}-celerybeat"
     hostname: celerybeat
-    command: ["sh", "/app/start.sh", "celerybeat"]
+    command: ["bash", "/app/start.sh", "celery-beat"]
     depends_on:
       backend:
         condition: service_healthy
@@ -280,6 +300,7 @@ services:
     profiles:
       - prod
       - preview
+      - traefik
 
   #############
   # NGINX / PROXY
@@ -287,12 +308,12 @@ services:
 
   nginx-dev:
     <<: *nginx_base
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-nginx-dev"
+    container_name: "${APP}-${ENV_VERSION}-nginx-dev"
     volumes:
-      - ./nginx/dev.conf.template:/etc/nginx/templates/nginx.conf.template:ro
-      - ./nginx/templates:/etc/nginx/templates/includes:ro
-      - django_static:/code/apps_static:ro
-      - media:/code/media:ro
+      - ./proxy/nginx.dev.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ./proxy/templates:/etc/nginx/templates/includes:ro
+      - django_static_volume:/srv/semipaste/staticfiles:ro
+      - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}:ro
     ports:
       - "${HTTP_PORT:-8000}:80"
     depends_on:
@@ -305,37 +326,82 @@ services:
 
   nginx-preview:
     <<: *nginx_base
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-nginx-preview"
+    container_name: "${APP}-${ENV_VERSION}-nginx-preview"
     volumes:
-      - ./nginx/prod.conf.template:/etc/nginx/templates/nginx.conf.template:ro
-      - ./nginx/templates:/etc/nginx/templates/includes:ro
-      - ./frontend/dist:/usr/share/nginx/html:ro
-      - django_static:/code/apps_static:ro
-      - media:/code/media:ro
+      - ./proxy/nginx.prod.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ./proxy/templates:/etc/nginx/templates/includes:ro
+      - frontend_dist_volume:/usr/share/nginx/html:ro
+      - django_static_volume:/srv/semipaste/staticfiles:ro
+      - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}:ro
     ports:
       - "${HTTP_PORT:-8000}:80"
     depends_on:
       backend:
         condition: service_healthy
+      frontend-build:
+        condition: service_completed_successfully
     profiles:
       - preview
 
   nginx:
     <<: *nginx_base
-    container_name: "${APP:-semipaste}-${ENV_VERSION:-local}-nginx"
+    container_name: "${APP}-${ENV_VERSION}-nginx"
     volumes:
-      - ./nginx/prod.conf.template:/etc/nginx/templates/nginx.conf.template:ro
-      - ./nginx/templates:/etc/nginx/templates/includes:ro
-      - ./frontend/dist:/usr/share/nginx/html:ro
-      - django_static:/code/apps_static:ro
-      - media:/code/media:ro
+      - ./proxy/nginx.prod.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ./proxy/templates:/etc/nginx/templates/includes:ro
+      - frontend_dist_volume:/usr/share/nginx/html:ro
+      - django_static_volume:/srv/semipaste/staticfiles:ro
+      - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}:ro
     ports:
       - "${HTTP_PORT:-80}:80"
     depends_on:
       backend:
         condition: service_healthy
+      frontend-build:
+        condition: service_completed_successfully
     profiles:
       - prod
+
+  nginx-traefik:
+    <<: *nginx_base
+    container_name: "${APP}-${ENV_VERSION}-nginx-traefik"
+    volumes:
+      - ./proxy/nginx.prod.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - ./proxy/templates:/etc/nginx/templates/includes:ro
+      - frontend_dist_volume:/usr/share/nginx/html:ro
+      - django_static_volume:/srv/semipaste/staticfiles:ro
+      - media_volume:${MEDIA_ROOT_PATH:-/srv/semipaste/media}:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend-build:
+        condition: service_completed_successfully
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.semipaste.rule: "${DOMAIN_RULES}"
+      traefik.http.routers.semipaste.entrypoints: web
+      traefik.http.services.semipaste.loadbalancer.server.port: "80"
+    profiles:
+      - traefik
+
+  traefik:
+    image: traefik:v3.1
+    container_name: "${APP}-${ENV_VERSION}-traefik"
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+      - --api.insecure=true
+    ports:
+      - "${TRAEFIK_HTTP_PORT:-80}:80"
+      - "${TRAEFIK_DASHBOARD_PORT:-8080}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - app_network
+    profiles:
+      - traefik
 
   #############
   # DEV TOOLS
@@ -349,7 +415,6 @@ services:
     networks:
       - app_network
     profiles:
-      - tools
       - dev
 
   mailhog:
@@ -362,7 +427,6 @@ services:
       - app_network
     profiles:
       - mail
-      - dev
 
   flower:
     image: mher/flower:${FLOWER_VERSION:-latest}
@@ -375,7 +439,6 @@ services:
       redis:
         condition: service_started
     profiles:
-      - tools
       - dev
 
 #############
@@ -383,14 +446,16 @@ services:
 #############
 
 volumes:
-  db_data:
-    name: "${APP:-semipaste}-${ENV_VERSION:-local}-db"
-  redis_data:
-    name: "${APP:-semipaste}-${ENV_VERSION:-local}-redis"
-  django_static:
-    name: "${APP:-semipaste}-${ENV_VERSION:-local}-static"
-  media:
-    name: "${APP:-semipaste}-${ENV_VERSION:-local}-media"
+  db_data_volume:
+    name: "${APP}-${ENV_VERSION}-db_data_volume"
+  redis_data_volume:
+    name: "${APP}-${ENV_VERSION}-redis_data_volume"
+  django_static_volume:
+    name: "${APP}-${ENV_VERSION}-django_static_volume"
+  media_volume:
+    name: "${APP}-${ENV_VERSION}-media_volume"
+  frontend_dist_volume:
+    name: "${APP}-${ENV_VERSION}-frontend_dist_volume"
 
 #############
 # NETWORKS
@@ -398,4 +463,4 @@ volumes:
 
 networks:
   app_network:
-    name: "${APP:-semipaste}-${ENV_VERSION:-local}-network"
+    name: "${APP}-${ENV_VERSION}-network"

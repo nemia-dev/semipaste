@@ -7,220 +7,172 @@
 
 # Standard Library
 import logging
-import os.path
 import secrets
-from datetime import datetime, timedelta, timezone
-
-# Django
+from datetime import timedelta
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
-from django.dispatch import receiver
 from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
 
-# 3rd-Party
-from configurations import values
-
-# Project
-from reports.models import Report
-from users.models import User
-
-SECRET_KEY = values.SecretValue(environ_name="SECRET_KEY", environ_prefix=None)
-ATTACHMENT_TIMESPAN = values.IntegerValue(
-    environ_name="ATTACHMENT_TIMESPAN", environ_prefix=None, default=300
-)
+from apps.pastes.enum import EXPIRY_DELTAS
+from apps.pastes.services.expiry import get_paste_expiry_delta, PasteExpireChoices
+from apps.pastes.services.languages import PLAIN_TEXT, get_language_choices
+from apps.reports.models import Report
+from apps.users.models import User
 
 logger = logging.getLogger(__name__)
 
 
 class PasteBin(models.Model):
-    """Pastebin model."""
 
-    # Choices
-    class ExpireChoices(models.TextChoices):
-        # The first value is the actual value to be set
-        # The second value is used for humans
-        NEVER = 'NEVER', _('never')
-        MIN = 'MIN', _('1 minute')
-        HOUR = 'HOUR', _('1 hour')
-        DAY = 'DAY', _('1 day')
-        WEEK = 'WEEK', _('1 week')
-        MONTH = 'MONTH', _('1 month')
-        YEAR = 'YEAR', _('1 year')
+    title = models.CharField(_("title"), max_length=50)
+    text = models.TextField(_("paste text"))
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True)
+    visible = models.BooleanField(_("visible"), default=True)
 
-    # Attributes
-    title = models.CharField(_('title'), max_length=50)
-    text = models.TextField(_('paste text'))
-    date_of_creation = models.DateTimeField(_('date of creation'), blank=True)
-    visible = models.BooleanField(_('visible'), default=True)
     expire_after = models.CharField(
-        _('expire after'),
+        _("expire after"),
         max_length=5,
-        choices=ExpireChoices.choices,
-        default=ExpireChoices.NEVER,
+        choices=PasteExpireChoices.choices,
+        default=PasteExpireChoices.NEVER,
     )
-    date_of_expiry = models.DateTimeField(_('date of expiry'), null=True, blank=True)
+    expires_at = models.DateTimeField(_("expires at"), null=True, blank=True)
+
     author = models.ForeignKey(
-        User, verbose_name=_('author'), on_delete=models.CASCADE, null=True, blank=True
-    )
-    language = models.CharField(_('langauge'), max_length=50, default='Plain Text')
-    attachment_token = models.CharField(
-        _('token issued to upload attachments'),
-        null=False,
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("author"),
+        on_delete=models.CASCADE,
+        null=True,
         blank=True,
+        related_name="pastes",
+    )
+
+    language = models.CharField(
+        _("language"),
+        max_length=50,
+        choices=get_language_choices,
+        default=PLAIN_TEXT,
+    )
+
+    attachment_token = models.CharField(
+        _("token issued to upload attachments"),
         max_length=32,
         db_index=True,
+        blank=True,
     )
+
+    reports = GenericRelation(Report, related_query_name="pastes")
+    tags = models.ManyToManyField(
+        "PasteTag",
+        related_name="pastes",
+        blank=True,
+    )
+
     objects = models.Manager()
-    reports = GenericRelation(Report, related_query_name='pastes')
-    likes = models.IntegerField(_('likes'), default=0)
-    dislikes = models.IntegerField(_('dislikes'), default=0)
 
-    # Static methods
-    @staticmethod
-    def get_time_choice(choice: str) -> timedelta:
-        match choice:
-            case PasteBin.ExpireChoices.MIN:
-                return timedelta(seconds=60)  # type: ignore
-            case PasteBin.ExpireChoices.HOUR:
-                return timedelta(seconds=3600)  # type: ignore
-            case PasteBin.ExpireChoices.DAY:
-                return timedelta(days=1)  # type: ignore
-            case PasteBin.ExpireChoices.WEEK:
-                return timedelta(days=7)  # type: ignore
-            case PasteBin.ExpireChoices.MONTH:
-                return timedelta(days=30)  # type: ignore
-            case PasteBin.ExpireChoices.YEAR:
-                return timedelta(days=360)  # type: ignore
+    # Meta
+    class Meta:
+        ordering = ['id']
+        verbose_name = _('Pastebin')
+        verbose_name_plural = _('Pastebins')
 
-    # Methods
-    def save(self, *args, **kwargs):  # type: ignore
-        if self.author is None:
-            self.expire_after = 'WEEK'
-        if not self.date_of_creation:
-            self.date_of_creation = datetime.now().replace(tzinfo=timezone.utc)
-        if not self.date_of_expiry:
-            choice = self.expire_after
-            if choice == PasteBin.ExpireChoices.NEVER:
-                self.date_of_expiry = None
-            else:
-                self.date_of_expiry = self.date_of_creation + PasteBin.get_time_choice(
-                    choice
-                )
-        else:
-            self_pre = PasteBin.objects.get(id=self.id)
-            if self_pre.expire_after != self.expire_after:
-                choice = self.expire_after
-                if choice == PasteBin.ExpireChoices.NEVER:
-                    self.date_of_expiry = None
-                else:
-                    self.date_of_expiry = (
-                        self.date_of_creation + PasteBin.get_time_choice(choice)
-                    )
-        self.attachment_token = secrets.token_hex(16)
-        self.likes = self.rating_set.filter(liked=True).count()
-        self.dislikes = self.rating_set.filter(liked=False).count()
+    def calculate_expires_at(self) -> timezone.datetime | None:
+        delta = get_paste_expiry_delta(self.expire_after)
+
+        if delta is None:
+            return None
+
+        base_time = self.created_at or timezone.now()
+        return base_time + delta
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+
+        if self.author is None and self.expire_after == PasteExpireChoices.NEVER:
+            self.expire_after = PasteExpireChoices.WEEK
+
+        if is_new and not self.attachment_token:
+            self.attachment_token = secrets.token_hex(16)
+
+        if is_new or self.expires_at is None:
+            self.expires_at = self.calculate_expires_at()
+
         super().save(*args, **kwargs)
 
-    def get_attachments(self):  # type: ignore
-        return Attachment.objects.filter(paste=self.pk)
+    def is_expired(self) -> bool:
+        return self.expires_at is not None and timezone.now() >= self.expires_at
 
     def is_uploading_attachments_allowed(self) -> bool:
-        """Checks if uploading of a new file is allowed.
-        I.e: if time between paste creation and  now is less than `Timespan`.
-
-        """
-        upload_time_limit = self.date_of_creation + timedelta(
-            seconds=ATTACHMENT_TIMESPAN
+        upload_time_limit = self.created_at + timedelta(
+            seconds=getattr(settings, "ATTACHMENT_TIMESPAN", 300)
         )
-        return datetime.now().replace(tzinfo=timezone.utc) < upload_time_limit
+        return timezone.now() < upload_time_limit
 
     # Special Methods
     def __str__(self) -> str:
         return f'{self.pk}. {self.title}'
 
-    # Meta
-    class Meta:
-        ordering = ['id']
-        verbose_name = _('pastebin')
-        verbose_name_plural = _('pastebins')
+
+def attachment_upload_to(instance: "Attachment", filename: str) -> str:
+    return f"attachments/{secrets.token_hex(16)}/{filename}"
 
 
 class Attachment(models.Model):
     """Attachment model."""
 
-    def get_attachment_filename(self, filename: str) -> str:  #
-        return 'attachments/{}/{}'.format(
-            secrets.token_hex(16),
-            filename,
-        )
-
-    image = models.ImageField(upload_to=get_attachment_filename)
+    image = models.ImageField(upload_to=attachment_upload_to)
+    description = models.TextField(_("description"), null=True, blank=True)
     paste = models.ForeignKey(
-        PasteBin, on_delete=models.CASCADE, related_name='attachments'
+        PasteBin,
+        on_delete=models.CASCADE,
+        related_name="attachments",
     )
 
     def __str__(self) -> str:
         return f'{self.paste} - attachment id: {self.pk}, path: {self.image.name}'
 
     class Meta:
-        verbose_name = _('attachment')
-        verbose_name_plural = _('attachments')
+        verbose_name = _('Attachment')
+        verbose_name_plural = _('Attachments')
 
 
 class PasteTag(models.Model):
-    """Tag model."""
-
-    tag_name = models.TextField("tag name")
+    name = models.CharField(_("tag name"), max_length=50, unique=True)
 
     def __str__(self) -> str:
-        return f"{self.tag_name}"
-
-
-class MTMTags(models.Model):
-    """Many to many tag model."""
-
-    tag = models.ForeignKey(PasteTag, on_delete=models.CASCADE)
-    paste = models.ForeignKey(PasteBin, on_delete=models.CASCADE)
-
-    def __str__(self) -> str:
-        return f'{self.pk}'
-
-
-@receiver(models.signals.pre_delete, sender=Attachment)
-def auto_delete_attachments_on_delete(  # type: ignore
-    sender, instance: Attachment, **kwargs  # type: ignore
-):  # type: ignore
-    logger.debug("Received post_delete signal for an attachment")
-    path = instance.image.path
-    if os.path.isfile(path):
-        os.remove(path)
-        logger.debug(f"Removed {path} from deleting {instance.pk}")
-    else:
-        logger.warning("Received a post_delete signal for possibly deleted image")
+        return self.name
 
 
 class Rating(models.Model):
-    """Rating model."""
+    class RatingValue(models.IntegerChoices):
+        DISLIKE = -1, _("dislike")
+        LIKE = 1, _("like")
 
-    liked = models.BooleanField(_('rating'), null=True)
     paste = models.ForeignKey(
-        to='pastes.PasteBin', verbose_name=_('rated paste'), on_delete=models.CASCADE
+        PasteBin,
+        verbose_name=_("rated paste"),
+        on_delete=models.CASCADE,
+        related_name="ratings",
     )
     user = models.ForeignKey(
-        to="users.User", verbose_name=_("rater"), on_delete=models.CASCADE
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("rater"),
+        on_delete=models.CASCADE,
+        related_name="ratings",
     )
+    value = models.SmallIntegerField(choices=RatingValue.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
-    def save(self, *args, **kwargs):  # type: ignore
-        if self.liked is None:
-            self.delete()
-            self.paste.save()
-            return
-        super().save()
-        self.paste.save()
-
-    @staticmethod
-    def is_unique(paste: PasteBin, user: User) -> bool:
-        return True if Rating.objects.filter(user=user, paste=paste) else False
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["paste", "user"],
+                name="unique_rating_per_user_per_paste",
+            )
+        ]
 
     def __str__(self) -> str:
-        return f'{self.user.username} ={self.liked}= {self.paste.title}'
+        return f"{self.user.username} rated {self.paste.title}: {self.value}"
+

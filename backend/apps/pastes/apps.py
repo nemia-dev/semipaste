@@ -3,5 +3,7 @@ from django.apps import AppConfig
 
 
 class PastesConfig(AppConfig):
-    default_auto_field = 'django.db.models.BigAutoField'
-    name = 'pastes'
+    name = 'apps.pastes'
+
+    def ready(self):
+        import apps.pastes.signals

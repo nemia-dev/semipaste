@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from faker import Faker
 
 # Project
-from pastes.factories import PasteBinFactory
+from apps.pastes.factories import PasteBinFactory
 
 
 class Command(BaseCommand):
@@ -26,3 +26,4 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS('Successfully added "%s" pastes' % options['num'][0])
         )
+
