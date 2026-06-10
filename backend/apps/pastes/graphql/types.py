@@ -43,7 +43,7 @@ class AttachmentType(relay.Node):
     description: auto
 
     @strawberry.field
-    def url(self, info) -> str:
+    def url(self, info: Info) -> str:
         request = info.context.request
         return request.build_absolute_uri(self.image.url)
 
@@ -62,7 +62,7 @@ class PasteBinType(relay.Node):
     attachments: list[AttachmentType]
 
     @strawberry.field
-    def rating_status(self, info) -> PasteRatingStatus:
+    def rating_status(self, info: Info) -> PasteRatingStatus:
         rating_counts = self.ratings.aggregate(
             likes=Count(
                 "id",

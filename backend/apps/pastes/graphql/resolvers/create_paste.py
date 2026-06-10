@@ -3,6 +3,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import OperationFailedError, ValidationError
 from apps.pastes.graphql.errors import EmptyPasteTextError, EmptyPasteTitleError
@@ -14,7 +15,7 @@ from apps.pastes.services.tags import normalize_tag_name, validate_tag_name, syn
 logger = logging.getLogger(__name__)
 
 
-def create_paste(info, data_input: CreatePasteInput) -> CreatePasteResult:
+def create_paste(info: Info, data_input: CreatePasteInput) -> CreatePasteResult:
     user = info.context.request.user
 
     title = data_input.title.strip()

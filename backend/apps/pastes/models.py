@@ -51,7 +51,7 @@ class PasteBin(models.Model):
     language = models.CharField(
         _("language"),
         max_length=50,
-        choices=get_language_choices,
+        choices=get_language_choices(),
         default=PLAIN_TEXT,
     )
 

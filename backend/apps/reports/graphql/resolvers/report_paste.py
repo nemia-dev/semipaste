@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import (
     NotAuthenticatedError,
@@ -8,7 +9,7 @@ from api.graphql.errors import (
     ValidationError,
 )
 from apps.pastes.models import PasteBin
-from apps.reports.graphql.errors import PasteNotFoundError
+from apps.pastes.graphql.errors import PasteNotFoundError
 from apps.reports.graphql.inputs import ReportPasteInput
 from apps.reports.graphql.results import PasteReported, ReportPasteResult
 from apps.reports.tasks import send_report_notification_email
@@ -16,7 +17,7 @@ from apps.reports.tasks import send_report_notification_email
 logger = logging.getLogger(__name__)
 
 
-def report_paste(info, data_input: ReportPasteInput) -> ReportPasteResult:
+def report_paste(info: Info, data_input: ReportPasteInput) -> ReportPasteResult:
     logger.debug("Entered report_paste resolver.")
 
     user = info.context.request.user

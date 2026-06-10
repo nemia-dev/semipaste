@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import NotAuthenticatedError, OperationFailedError
 from apps.pastes.graphql.errors import PasteNotFoundError, PastePermissionDeniedError
@@ -11,7 +12,7 @@ from apps.pastes.models import PasteBin
 logger = logging.getLogger(__name__)
 
 
-def delete_paste(info, data_input: DeletePasteInput) -> DeletePasteResult:
+def delete_paste(info: Info, data_input: DeletePasteInput) -> DeletePasteResult:
     user = info.context.request.user
 
     if not user.is_authenticated:

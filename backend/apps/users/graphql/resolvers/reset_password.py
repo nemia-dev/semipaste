@@ -1,4 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
+from strawberry import Info
 
 from api.graphql.errors import ValidationError
 from apps.users.graphql.errors import PasswordsNotMatchError, InvalidOrExpiredTokenError
@@ -9,7 +10,7 @@ from apps.users.services.verification_tokens import get_valid_verification_token
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 
-def reset_password(data_input: ResetPasswordInput) -> ResetPasswordResult:
+def reset_password(info: Info, data_input: ResetPasswordInput) -> ResetPasswordResult:
     if data_input.new_password != data_input.confirm_new_password:
         return PasswordsNotMatchError()
 

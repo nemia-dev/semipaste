@@ -5,7 +5,7 @@ from strawberry import auto, relay
 User = get_user_model()
 
 
-@strawberry_django.type(User)
+@strawberry_django.type(User, name='AppUser')
 class UserType(relay.Node):
     id: relay.NodeID[int]
 

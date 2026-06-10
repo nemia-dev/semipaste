@@ -1,20 +1,15 @@
-# Standard Library
+# project/celery_app.py
 import os
 
-# 3rd-Party
 from celery import Celery
+from configurations import importer
 
-# set the default Django settings module for the 'celery' program.
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'project.settings')
-os.environ.setdefault('DJANGO_CONFIGURATION', 'Dev')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "project.settings")
+os.environ.setdefault("DJANGO_CONFIGURATION", "Dev")
 
-# 3rd-Party
-import configurations
-configurations.setup()
+importer.install()
 
-from django.conf import settings
-
-app = Celery(settings.APP_NAME)
+app = Celery("semipaste")
 
 app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()

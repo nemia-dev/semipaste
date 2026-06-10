@@ -3,6 +3,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import (
     NotAuthenticatedError,
@@ -18,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 def remove_paste_rating(
-        info,
+        info: Info,
         data_input: RemovePasteRatingInput,
 ) -> RemovePasteRatingResult:
     user = info.context.request.user

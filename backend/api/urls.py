@@ -8,7 +8,7 @@ urlpatterns = [
         "v1/",
         GraphQLView.as_view(
             schema=schema,
-            graphiql=True,
+            graphql_ide="graphiql",
             multipart_uploads_enabled=True,
         ),
         name="api-graphql",

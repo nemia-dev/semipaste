@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import OperationFailedError, ValidationError
 from apps.pastes.graphql.errors import (
@@ -17,7 +18,7 @@ from apps.pastes.services.tags import normalize_tag_name, validate_tag_name, syn
 logger = logging.getLogger(__name__)
 
 
-def edit_paste(info, data_input: EditPasteInput) -> EditPasteResult:
+def edit_paste(info: Info, data_input: EditPasteInput) -> EditPasteResult:
     user = info.context.request.user
 
     try:

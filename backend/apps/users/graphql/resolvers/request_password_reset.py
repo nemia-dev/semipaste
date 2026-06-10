@@ -4,6 +4,7 @@ import logging
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
+from strawberry import Info
 
 from api.graphql.errors import OperationFailedError
 from apps.users.graphql.errors import InvalidEmailError
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
-def request_password_reset(data_input: RequestPasswordResetInput) -> RequestPasswordResetResult:
+def request_password_reset(info: Info, data_input: RequestPasswordResetInput) -> RequestPasswordResetResult:
     email = data_input.email.strip().lower()
 
     try:

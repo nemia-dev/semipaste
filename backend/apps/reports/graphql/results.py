@@ -7,7 +7,7 @@ from api.graphql.errors import (
     OperationFailedError,
     ValidationError,
 )
-from apps.reports.graphql.errors import PasteNotFoundError
+from apps.pastes.graphql.errors import PasteNotFoundError
 from apps.users.graphql.errors import UserNotFoundError
 
 

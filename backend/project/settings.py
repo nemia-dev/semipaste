@@ -4,6 +4,7 @@ from pathlib import Path
 from celery.schedules import crontab
 # 3rd-Party
 from configurations import Configuration, values
+from gqlauth.settings_type import GqlAuthSettings, email_field, username_field
 
 from project.env import BASE_DIR, env
 from project.helpers import parse_env_bool, resolve_database_settings, resolve_email_settings
@@ -13,7 +14,6 @@ EMAIL_SETTINGS = resolve_email_settings()
 
 
 class Common(Configuration):
-
     APP_NAME = env('APP_NAME', default=env('APP', default='project'))
     ENV_VERSION = env('ENV_VERSION', default='dev')
 
@@ -21,8 +21,8 @@ class Common(Configuration):
 
     DEBUG = parse_env_bool('DEBUG', False)
 
-    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', ['backend', 'localhost'])
-    CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', [])
+    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['backend', 'localhost'])
+    CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
     INSTALLED_APPS = [
         'django.contrib.admin',
@@ -31,13 +31,15 @@ class Common(Configuration):
         'django.contrib.sessions',
         'django.contrib.messages',
         'django.contrib.staticfiles',
+
         'django_filters',
         'gqlauth',
         'strawberry_django',
-        'apps.users',
-        'apps.pastes',
-        'apps.reports',
-        'apps.core',
+
+        'apps.users.apps.UsersConfig',
+        'apps.pastes.apps.PastesConfig',
+        'apps.reports.apps.ReportsConfig',
+        'apps.core.apps.CoreConfig',
     ]
 
     MIDDLEWARE = [
@@ -54,6 +56,12 @@ class Common(Configuration):
     ADMINS = [
         ("Semipaste Admin", env.str("ADMIN_EMAIL", "admin@localhost")),
     ]
+
+    AUTH_USER_MODEL = "users.User"
+
+    GQL_AUTH = GqlAuthSettings(
+        LOGIN_FIELDS={email_field, username_field},
+    )
 
     ROOT_URLCONF = 'project.urls'
 
@@ -113,7 +121,14 @@ class Common(Configuration):
 
     STATIC_URL = '/static/'
     STATIC_ROOT = Path(env.str('DJANGO_STATIC_ROOT', BASE_DIR / 'staticfiles'))
-    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+        },
+    }
 
     MEDIA_URL = '/media/'
     MEDIA_ROOT = Path(env.str('DJANGO_MEDIA_ROOT', BASE_DIR / 'media'))
@@ -132,8 +147,8 @@ class Common(Configuration):
     DEFAULT_FROM_EMAIL = env.str('DEFAULT_FROM_EMAIL', 'noreply@localhost')
     SERVER_EMAIL = env.str('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 
-    CELERY_BROKER_URL = env.str("CELERY_BROKER_URL")
-    CELERY_RESULT_BACKEND = env.str("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
+    CELERY_BROKER_URL = env.str("REDIS_URL")
+    CELERY_RESULT_BACKEND = env.str("REDIS_URL", CELERY_BROKER_URL)
     CELERY_TIMEZONE = "Europe/Warsaw"
     CELERY_TASK_TRACK_STARTED = True
     CELERY_TASK_TIME_LIMIT = 30 * 60
@@ -194,7 +209,7 @@ class Dev(Common):
 
 class Prod(Common):
     DEBUG = False
-    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', ['proxy', 'backend'])
+    ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['proxy', 'backend'])
 
 
 class CI(Common):

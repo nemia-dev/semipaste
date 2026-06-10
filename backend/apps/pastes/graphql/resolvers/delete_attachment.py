@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import (
     NotAuthenticatedError,
@@ -15,7 +16,7 @@ from apps.pastes.models import Attachment
 logger = logging.getLogger(__name__)
 
 
-def delete_attachment(info, data_input: DeleteAttachmentInput) -> DeleteAttachmentResult:
+def delete_attachment(info: Info, data_input: DeleteAttachmentInput) -> DeleteAttachmentResult:
     user = info.context.request.user
 
     if not user.is_authenticated:

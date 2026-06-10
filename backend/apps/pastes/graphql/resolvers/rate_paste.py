@@ -1,5 +1,7 @@
 import logging
 from django.db import DatabaseError, IntegrityError, transaction
+from strawberry import Info
+
 from api.graphql.errors import (
     NotAuthenticatedError,
     OperationFailedError,
@@ -14,7 +16,7 @@ from apps.pastes.models import PasteBin, Rating
 logger = logging.getLogger(__name__)
 
 
-def rate_paste(info, data_input: RatePasteInput) -> RatePasteResult:
+def rate_paste(info: Info, data_input: RatePasteInput) -> RatePasteResult:
     user = info.context.request.user
 
     if not user.is_authenticated:

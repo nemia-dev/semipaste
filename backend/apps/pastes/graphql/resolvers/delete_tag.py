@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import (
     NotAuthenticatedError,
@@ -16,7 +17,7 @@ from apps.pastes.services.tags import normalize_tag_name
 logger = logging.getLogger(__name__)
 
 
-def delete_tag(info, data_input: DeleteTagInput) -> DeleteTagResult:
+def delete_tag(info: Info, data_input: DeleteTagInput) -> DeleteTagResult:
     user = info.context.request.user
 
     if not user.is_authenticated:

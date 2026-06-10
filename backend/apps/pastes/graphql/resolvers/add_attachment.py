@@ -1,5 +1,7 @@
 import logging
 
+from strawberry import Info
+
 from api.graphql.errors import OperationFailedError
 from apps.pastes.graphql.errors import (
     AttachmentUploadExpiredError,
@@ -12,7 +14,7 @@ from apps.pastes.models import Attachment, PasteBin
 logger = logging.getLogger(__name__)
 
 
-def add_attachment(info, input: AddAttachmentInput) -> AttachmentUploadResult:
+def add_attachment(info: Info, input: AddAttachmentInput) -> AttachmentUploadResult:
     token = input.token
     description = input.description
     file = input.image

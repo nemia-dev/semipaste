@@ -1,6 +1,7 @@
 import logging
 
 from django.db import DatabaseError, transaction
+from strawberry import Info
 
 from api.graphql.errors import (
     NotAuthenticatedError,
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def remove_tag_from_paste(
-    info,
+    info: Info,
     data_input: RemoveTagFromPasteInput,
 ) -> RemoveTagFromPasteResult:
     user = info.context.request.user
