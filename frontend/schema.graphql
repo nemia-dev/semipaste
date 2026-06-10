@@ -1,93 +1,242 @@
-type Query {
-  userReport(
-    """The ID of the object"""
-    id: ID!
-  ): UserReportType
-  userReports(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null): UserReportTypeConnection
-  pasteReport(
-    """The ID of the object"""
-    id: ID!
-  ): PasteReportType
-  pasteReports(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null): PasteReportTypeConnection
-  allLanguages: [String]
-  allPasteBin(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null, title: String = null, title_Icontains: String = null, title_Istartswith: String = null, title_Iexact: String = null, title_Contains: String = null, title_Endswith: String = null, title_Iendswith: String = null, text: String = null, text_Icontains: String = null, text_Istartswith: String = null, text_Iexact: String = null, text_Contains: String = null, text_Endswith: String = null, text_Iendswith: String = null, dateOfCreation: DateTime = null, dateOfCreation_Gte: DateTime = null, dateOfCreation_Lte: DateTime = null, dateOfCreation_Range: [DateTime] = null, visible: Boolean = null, expireAfter: PastesPasteBinExpireAfterChoices = null, dateOfExpiry: DateTime = null, dateOfExpiry_Gte: DateTime = null, dateOfExpiry_Lte: DateTime = null, dateOfExpiry_Range: [DateTime] = null, author: ID = null, language: String = null, author_Username: String = null, author_Username_Icontains: String = null, author_Username_Istartswith: String = null, author_Username_Iexact: String = null, author_Username_Contains: String = null, author_Username_Endswith: String = null, author_Username_Iendswith: String = null): PasteBinNodeConnection @deprecated(reason: "It will be soon available only for superusers")
-  activePasteBin(mode: String = null, time: String = null, offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null, title: String = null, title_Icontains: String = null, title_Istartswith: String = null, title_Iexact: String = null, title_Contains: String = null, title_Endswith: String = null, title_Iendswith: String = null, text: String = null, text_Icontains: String = null, text_Istartswith: String = null, text_Iexact: String = null, text_Contains: String = null, text_Endswith: String = null, text_Iendswith: String = null, dateOfCreation: DateTime = null, dateOfCreation_Gte: DateTime = null, dateOfCreation_Lte: DateTime = null, dateOfCreation_Range: [DateTime] = null, visible: Boolean = null, expireAfter: PastesPasteBinExpireAfterChoices = null, dateOfExpiry: DateTime = null, dateOfExpiry_Gte: DateTime = null, dateOfExpiry_Lte: DateTime = null, dateOfExpiry_Range: [DateTime] = null, author: ID = null, language: String = null, author_Username: String = null, author_Username_Icontains: String = null, author_Username_Istartswith: String = null, author_Username_Iexact: String = null, author_Username_Contains: String = null, author_Username_Endswith: String = null, author_Username_Iendswith: String = null): ActivePasteBinConnection
-  expiredPasteBin(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, title: String = null, id: ID = null, dateOfExpiry: DateTime = null): ExpiredPasteBinConnection
-  pasteBin(
-    """The ID of the object"""
-    id: ID!
-  ): PasteBinNode
-  user: UserNode
-  allUsers(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null, username: String = null, username_Icontains: String = null, username_Istartswith: String = null, username_Iexact: String = null, username_Contains: String = null, username_Endswith: String = null, username_Iendswith: String = null, description: String = null, description_Icontains: String = null, description_Istartswith: String = null, description_Iexact: String = null, description_Contains: String = null, description_Endswith: String = null, description_Iendswith: String = null, isSuperuser: Boolean = null, firstName: String = null, firstName_Icontains: String = null, firstName_Istartswith: String = null, firstName_Iexact: String = null, firstName_Contains: String = null, firstName_Endswith: String = null, firstName_Iendswith: String = null, lastName: String = null, lastName_Icontains: String = null, lastName_Istartswith: String = null, lastName_Iexact: String = null, lastName_Contains: String = null, lastName_Endswith: String = null, lastName_Iendswith: String = null): UserNodeConnection
-  node(
-    """The ID of the object"""
-    id: ID!
-  ): Node
-  _debug: DjangoDebug
+type AccountVerified {
+  message: String!
 }
 
-type UserReportType implements Node {
-  reason: String!
-  author: UserNode!
-
-  """The ID of the object"""
-  id: ID!
-  user: UserNode
+input AddAttachmentInput {
+  token: String!
+  description: String!
+  image: Upload!
 }
 
-"""An object with an ID"""
-interface Node {
-  """The ID of the object"""
-  id: ID!
+input AddTagToPasteInput {
+  pasteId: Int!
+  tagName: String!
 }
 
-type UserNode implements Node {
+union AddTagToPasteResult = TagAddedToPaste | PasteNotFoundError | EmptyTagNameError | TagAlreadyAssignedError | ValidationError | OperationFailedError
+
+input AddUserInput {
+  username: String!
+  password: String!
+  confirmPassword: String!
+  email: String!
+}
+
+union AddUserResult = UserCreated | UserAlreadyExistsError | ValidationError | OperationFailedError | PasswordsNotMatchError | InvalidEmailError | EmailAlreadyExistsError | EmailSendingError
+
+type AppUser implements Node {
+  """The Globally Unique ID of this object"""
   id: ID!
-  lastLogin: DateTime
-
-  """
-  Oznacza, że ten użytkownik ma wszystkie uprawnienia bez ich jawnego przypisywania.
-  """
-  isSuperuser: Boolean!
-
-  """Wymagana. 150 lub mniej znaków. Jedynie litery, cyfry i @/./+/-/_."""
   username: String!
   firstName: String!
   lastName: String!
   email: String!
-
-  """Określa czy użytkownik może zalogować się do panelu administracyjnego."""
-  isStaff: Boolean!
-
-  """
-  Określa czy użytkownika należy uważać za aktywnego. Odznacz zamiast usuwać konto.
-  """
-  isActive: Boolean!
-  dateJoined: DateTime!
   description: String!
   isVerified: Boolean!
-  reportSet(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, id: ID = null): UserReportTypeConnection!
-  pastebinSet(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null, title: String = null, id: ID = null, dateOfExpiry: DateTime = null): ExpiredPasteBinConnection!
+  isSuperuser: Boolean!
 }
 
-"""
-The `DateTime` scalar type represents a DateTime
-value as specified by
-[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
-"""
+type AttachmentDeleted {
+  message: String!
+}
+
+type AttachmentNotFoundError implements Error {
+  message: String!
+}
+
+type AttachmentType implements Node {
+  """The Globally Unique ID of this object"""
+  id: ID!
+  image: DjangoImageType!
+  description: String
+  url: String!
+}
+
+type AttachmentUploadExpiredError implements Error {
+  message: String!
+}
+
+union AttachmentUploadResult = AttachmentUploaded | AttachmentUploadExpiredError | InvalidAttachmentTokenError | OperationFailedError
+
+type AttachmentUploaded {
+  attachment: AttachmentType!
+  message: String!
+}
+
+input CreatePasteInput {
+  title: String!
+  text: String!
+  expireAfter: PasteExpireOption!
+  visible: Boolean! = true
+  language: String! = "text"
+  tags: [String!]! = []
+}
+
+union CreatePasteResult = PasteCreated | EmptyPasteTitleError | EmptyPasteTextError | ValidationError | OperationFailedError
+
+"""Date with time (isoformat)"""
 scalar DateTime
 
-type UserReportTypeConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [UserReportTypeEdge]!
+input DeleteAttachmentInput {
+  attachmentId: Int!
 }
 
-"""
-The Relay compliant `PageInfo` type, containing data necessary to paginate this connection.
-"""
+union DeleteAttachmentResult = AttachmentDeleted | AttachmentNotFoundError | NotAuthenticatedError | PermissionDeniedError | OperationFailedError
+
+input DeletePasteInput {
+  pasteId: Int!
+}
+
+union DeletePasteResult = PasteDeleted | PasteNotFoundError | PastePermissionDeniedError | NotAuthenticatedError | OperationFailedError
+
+input DeleteTagInput {
+  tagName: String!
+}
+
+union DeleteTagResult = TagDeleted | TagNotFoundError | NotAuthenticatedError | PermissionDeniedError | OperationFailedError
+
+union DeleteUserResult = UserDeleted | UserNotFoundError | OperationFailedError | PermissionDeniedError
+
+type DjangoImageType {
+  name: String!
+  path: String!
+  size: Int!
+  url: String!
+  width: Int!
+  height: Int!
+}
+
+type DjangoModelType {
+  pk: ID!
+}
+
+input EditPasteInput {
+  pasteId: Int!
+  title: String = null
+  text: String = null
+  expireAfter: PasteExpireOption = null
+  visible: Boolean = null
+  language: String = null
+  tags: [String!] = null
+}
+
+union EditPasteResult = PasteUpdated | PasteNotFoundError | PastePermissionDeniedError | EmptyPasteTitleError | EmptyPasteTextError | ValidationError | OperationFailedError
+
+input EditUserInput {
+  id: Int!
+  username: String = null
+  firstName: String = null
+  lastName: String = null
+  email: String = null
+  description: String = null
+  password: String = null
+}
+
+union EditUserResult = AppUser | NotAuthenticatedError | PermissionDeniedError | UserNotFoundError | UserAlreadyExistsError | InvalidEmailError | EmailAlreadyExistsError | ValidationError | OperationFailedError
+
+type EmailAlreadyExistsError implements Error {
+  message: String!
+}
+
+type EmailSendingError implements Error {
+  message: String!
+}
+
+type EmptyPasteTextError implements Error {
+  message: String!
+}
+
+type EmptyPasteTitleError implements Error {
+  message: String!
+}
+
+type EmptyTagNameError implements Error {
+  message: String!
+}
+
+interface Error {
+  message: String!
+}
+
+"\n\t\tErrors messages and codes mapped to\n\t\tfields or non fields errors.\n\t\tExample:\n\t\t{\n\t\t\tfield_name: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t],\n\t\t\tother_field: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t],\n\t\t\tnonFieldErrors: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t]\n\t\t}\n\t\t"
+scalar ExpectedError
+
+type InvalidAttachmentTokenError implements Error {
+  message: String!
+}
+
+type InvalidEmailError implements Error {
+  message: String!
+}
+
+type InvalidOrExpiredTokenError implements Error {
+  message: String!
+}
+
+type Language {
+  value: String!
+  label: String!
+}
+
+type Mutation {
+  addUser(input: AddUserInput!): AddUserResult!
+  deleteUser(input: UserIdInput!): DeleteUserResult!
+  editUser(dataInput: EditUserInput!): EditUserResult!
+  requestPasswordReset(dataInput: RequestPasswordResetInput!): RequestPasswordResetResult!
+  resetPassword(dataInput: ResetPasswordInput!): ResetPasswordResult!
+  verifyAccount(dataInput: VerifyAccountInput!): VerifyAccountResult!
+  createPaste(dataInput: CreatePasteInput!): CreatePasteResult!
+  editPaste(dataInput: EditPasteInput!): EditPasteResult!
+  deletePaste(dataInput: DeletePasteInput!): DeletePasteResult!
+  ratePaste(dataInput: RatePasteInput!): RatePasteResult!
+  removePasteRating(dataInput: RemovePasteRatingInput!): RemovePasteRatingResult!
+  addAttachment(input: AddAttachmentInput!): AttachmentUploadResult!
+  deleteAttachment(dataInput: DeleteAttachmentInput!): DeleteAttachmentResult!
+  addTagToPaste(input: AddTagToPasteInput!): AddTagToPasteResult!
+  removeTagFromPaste(dataInput: RemoveTagFromPasteInput!): RemoveTagFromPasteResult!
+  deleteTag(dataInput: DeleteTagInput!): DeleteTagResult!
+  reportPaste(dataInput: ReportPasteInput!): ReportPasteResult!
+  reportUser(dataInput: ReportUserInput!): ReportUserResult!
+
+  "Obtain JSON web token for given user.\n\n    Allow to perform login with different fields, The fields are defined\n    on settings.\n\n    Not verified users can log in by default. This can be changes on\n    settings.\n\n    If user is archived, make it unarchived and return\n    `unarchiving=True` on OutputBase.\n    "
+  tokenAuth(email: String!, username: String!, password: String!, userEntry: String!, identifier: UUID!): ObtainJSONWebTokenType!
+
+  "### refreshToken to generate a new login token:\n\n    *Use this only if `JWT_LONG_RUNNING_REFRESH_TOKEN` is True*\n\n    using the refresh-token you already got during authorization, and\n    obtain a brand-new token (and possibly a new refresh token if you\n    revoked the previous). This is an alternative to log in when your\n    token expired.\n    "
+  refreshToken(refreshToken: String!, revokeRefreshToken: Boolean!): ObtainJSONWebTokenType!
+
+  "### Checks if a token is not expired and correct.\n\n    *Note that this is not for refresh tokens.*\n    "
+  verifyToken(token: String!): VerifyTokenType!
+}
+
+"""An object with a Globally Unique ID"""
+interface Node {
+  """The Globally Unique ID of this object"""
+  id: ID!
+}
+
+type NotAuthenticatedError implements Error {
+  message: String!
+}
+
+"\n    encapsulates token data, and refresh token data if `JWT_LONG_RUNNING_REFRESH_TOKEN` is on.\n    with an output interface.\n    "
+type ObtainJSONWebTokenType implements OutputInterface {
+  success: Boolean!
+  errors: ExpectedError
+  user: UserType
+  token: TokenType
+  refreshToken: RefreshTokenType
+}
+
+type OperationFailedError implements Error {
+  message: String!
+}
+
+interface OutputInterface {
+  success: Boolean!
+  errors: ExpectedError
+}
+
+"""Information to aid in pagination."""
 type PageInfo {
   """When paginating forwards, are there more items?"""
   hasNextPage: Boolean!
@@ -102,635 +251,473 @@ type PageInfo {
   endCursor: String
 }
 
-"""A Relay edge containing a `UserReportType` and its cursor."""
-type UserReportTypeEdge {
-  """The item at the end of the edge"""
-  node: UserReportType
-
-  """A cursor for use in pagination"""
-  cursor: String!
+type PasswordChanged {
+  message: String!
 }
 
-type ExpiredPasteBinConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [ExpiredPasteBinEdge]!
+type PasswordResetRequested {
+  message: String!
 }
 
-"""A Relay edge containing a `ExpiredPasteBin` and its cursor."""
-type ExpiredPasteBinEdge {
-  """The item at the end of the edge"""
-  node: ExpiredPasteBin
-
-  """A cursor for use in pagination"""
-  cursor: String!
+type PasswordsNotMatchError implements Error {
+  message: String!
 }
 
-type ExpiredPasteBin implements Node {
+type PasteBinType implements Node {
+  """The Globally Unique ID of this object"""
   id: ID!
   title: String!
   text: String!
-  dateOfCreation: DateTime!
   visible: Boolean!
-  expireAfter: PastesPasteBinExpireAfterChoices!
-  dateOfExpiry: DateTime
-  author: UserNode
   language: String!
-  likes: Int!
-  dislikes: Int!
-  attachments(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null): AttachmentNodeConnection!
-  attachmentToken: String!
+  createdAt: DateTime!
+  expiresAt: DateTime
+  tags: [PasteTagType!]!
+  attachments: [AttachmentType!]!
+  ratingStatus: PasteRatingStatus!
 }
 
-"""An enumeration."""
-enum PastesPasteBinExpireAfterChoices {
-  """never"""
+"""A connection to a list of items."""
+type PasteBinTypeConnection {
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection"""
+  edges: [PasteBinTypeEdge!]!
+}
+
+"""An edge in a connection."""
+type PasteBinTypeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: PasteBinType!
+}
+
+type PasteCreated {
+  paste: PasteBinType!
+  attachmentToken: String!
+  message: String!
+}
+
+type PasteDeleted {
+  message: String!
+}
+
+enum PasteExpireOption {
   NEVER
-
-  """1 minute"""
   MIN
-
-  """1 hour"""
   HOUR
-
-  """1 day"""
   DAY
-
-  """1 week"""
   WEEK
-
-  """1 month"""
   MONTH
-
-  """1 year"""
   YEAR
 }
 
-type AttachmentNodeConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [AttachmentNodeEdge]!
+enum PasteFeedMode {
+  LATEST
+  TOP
+  HOT
 }
 
-"""A Relay edge containing a `AttachmentNode` and its cursor."""
-type AttachmentNodeEdge {
-  """The item at the end of the edge"""
-  node: AttachmentNode
-
-  """A cursor for use in pagination"""
-  cursor: String!
+enum PasteFeedPeriod {
+  TODAY
+  WEEK
+  MONTH
+  YEAR
+  ALL
 }
 
-type AttachmentNode implements Node {
-  id: ID!
-  image: String!
-  url: String
+type PasteNotFoundError implements Error {
+  message: String!
+}
+
+type PastePermissionDeniedError implements Error {
+  message: String!
+}
+
+type PasteRated {
+  status: PasteRatingStatus!
+  message: String!
+}
+
+type PasteRatingRemoved {
+  status: PasteRatingStatus!
+  message: String!
+}
+
+type PasteRatingStatus {
+  isRated: Boolean!
+  value: Int
+  likes: Int!
+  dislikes: Int!
+  totalRating: Int!
 }
 
 type PasteReportType implements Node {
+  """The Globally Unique ID of this object"""
+  id: ID!
   reason: String!
-  author: UserNode!
-
-  """The ID of the object"""
-  id: ID!
-  paste: PasteBinNode
+  author: AppUser!
+  paste: PasteBinType
 }
 
-type PasteBinNode implements Node {
-  id: ID!
-  title: String!
-  text: String!
-  dateOfCreation: DateTime!
-  visible: Boolean!
-  expireAfter: PastesPasteBinExpireAfterChoices!
-  dateOfExpiry: DateTime
-  author: UserNode
-  language: String!
-  likes: Int!
-  dislikes: Int!
-  attachments(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null): AttachmentNodeConnection!
-  totalRating: Int
-}
-
+"""A connection to a list of items."""
 type PasteReportTypeConnection {
-  """Pagination data for this connection."""
+  """Pagination data for this connection"""
   pageInfo: PageInfo!
 
-  """Contains the nodes in this connection."""
-  edges: [PasteReportTypeEdge]!
+  """Contains the nodes in this connection"""
+  edges: [PasteReportTypeEdge!]!
 }
 
-"""A Relay edge containing a `PasteReportType` and its cursor."""
+"""An edge in a connection."""
 type PasteReportTypeEdge {
-  """The item at the end of the edge"""
-  node: PasteReportType
-
   """A cursor for use in pagination"""
   cursor: String!
-}
 
-type PasteBinNodeConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [PasteBinNodeEdge]!
-}
-
-"""A Relay edge containing a `PasteBinNode` and its cursor."""
-type PasteBinNodeEdge {
   """The item at the end of the edge"""
-  node: PasteBinNode
-
-  """A cursor for use in pagination"""
-  cursor: String!
+  node: PasteReportType!
 }
 
-type ActivePasteBinConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [ActivePasteBinEdge]!
-}
-
-"""A Relay edge containing a `ActivePasteBin` and its cursor."""
-type ActivePasteBinEdge {
-  """The item at the end of the edge"""
-  node: ActivePasteBin
-
-  """A cursor for use in pagination"""
-  cursor: String!
-}
-
-type ActivePasteBin implements Node {
-  id: ID!
-  title: String!
-  text: String!
-  dateOfCreation: DateTime!
-  visible: Boolean!
-  expireAfter: PastesPasteBinExpireAfterChoices!
-  dateOfExpiry: DateTime
-  author: UserNode
-  language: String!
-  likes: Int!
-  dislikes: Int!
-  attachments(offset: Int = null, before: String = null, after: String = null, first: Int = null, last: Int = null): AttachmentNodeConnection!
-  attachmentToken: String!
-  totalRating: Int
-}
-
-type UserNodeConnection {
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection."""
-  edges: [UserNodeEdge]!
-}
-
-"""A Relay edge containing a `UserNode` and its cursor."""
-type UserNodeEdge {
-  """The item at the end of the edge"""
-  node: UserNode
-
-  """A cursor for use in pagination"""
-  cursor: String!
-}
-
-"""Debugging information for the current query."""
-type DjangoDebug {
-  """Executed SQL queries for this API query."""
-  sql: [DjangoDebugSQL]
-
-  """Raise exceptions for this API query."""
-  exceptions: [DjangoDebugException]
-}
-
-"""Represents a single database query made to a Django managed DB."""
-type DjangoDebugSQL {
-  """The type of database being used (e.g. postrgesql, mysql, sqlite)."""
-  vendor: String!
-
-  """The Django database alias (e.g. 'default')."""
-  alias: String!
-
-  """The actual SQL sent to this database."""
-  sql: String
-
-  """Duration of this database query in seconds."""
-  duration: Float!
-
-  """The raw SQL of this query, without params."""
-  rawSql: String!
-
-  """JSON encoded database query parameters."""
-  params: String!
-
-  """Start time of this database query."""
-  startTime: Float!
-
-  """Stop time of this database query."""
-  stopTime: Float!
-
-  """Whether this database query took more than 10 seconds."""
-  isSlow: Boolean!
-
-  """Whether this database query was a SELECT."""
-  isSelect: Boolean!
-
-  """Postgres transaction ID if available."""
-  transId: String
-
-  """Postgres transaction status if available."""
-  transStatus: String
-
-  """Postgres isolation level if available."""
-  isoLevel: String
-
-  """Postgres connection encoding if available."""
-  encoding: String
-}
-
-"""Represents a single exception raised."""
-type DjangoDebugException {
-  """The class of the exception"""
-  excType: String!
-
-  """The message of the exception"""
+type PasteReported {
   message: String!
-
-  """The stack trace"""
-  stack: String!
 }
 
-type Mutation {
-  reportUser(input: ReportUserInput!): ReportUserPayload
-  reportPaste(input: ReportPasteInput!): ReportPastePayload
-  addPasteBin(input: AddPasteBinInput!): AddPasteBinPayload
+type PasteTagType implements Node {
+  """The Globally Unique ID of this object"""
+  id: ID!
+  name: String!
+  activePasteBins(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
 
-  """Mutation that is responsible for deleting pastes"""
-  deletePasteBin(id: ID!): DeletePasteBin
-  highlightPasteBin(input: HighlightPasteBinInput!): HighlightPasteBinPayload
-  highlightPreview(input: HighlightPreviewInput!): HighlightPreviewPayload
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
 
-  """Add an attachment to a paste"""
-  addAttachment(input: AddAttachmentInput!): AddAttachmentPayload
+    """Returns the first n items from the list."""
+    first: Int = null
 
-  """Delete an attachment"""
-  deleteAttachment(input: DeleteAttachmentInput!): DeleteAttachmentPayload
-  ratePasteBin(input: RatingPasteBinInput!): RatingPasteBinPayload
-  ratePasteBinId(input: RatingPasteBinIDInput!): RatingPasteBinIDPayload
-  isPasteBinRated(input: IsPasteBinRatedInput!): IsPasteBinRatedPayload
-  addUser(confirmPassword: String!, email: String!, password: String!, username: String!): AddUser
-  editUser(description: String = null, email: String = null, firstName: String = null, id: ID!, lastName: String = null, password: String = null, username: String = null): EditUser
-  editUserDescription(description: String = null, id: ID!): EditUserDescription
-  deleteUser(id: ID!): DeleteUser
-  sendNewPasswordToken(email: String = null): SendNewPasswordToken
-  setNewPassword(code: String = null, confirmNewPassword: String = null, email: String = null, newPassword: String = null): SetNewPassword
-  verifyNewUser(code: String = null, id: ID = null): VerifyNewUser
-
-  """Obtain JSON Web Token mutation"""
-  tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
-  verifyToken(input: VerifyInput!): VerifyPayload
-  refreshToken(input: RefreshInput!): RefreshPayload
-  deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteBinTypeConnection!
 }
 
-type ReportUserPayload {
-  """Mutation result"""
-  ok: Boolean
+"""A connection to a list of items."""
+type PasteTagTypeConnection {
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
 
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
+  """Contains the nodes in this connection"""
+  edges: [PasteTagTypeEdge!]!
 }
 
-enum ErrorCode {
-  OK
+"""An edge in a connection."""
+type PasteTagTypeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
 
-  """Requested paste just doesn't exist"""
-  NON_EXISTENT_PASTE
-
-  """User should be logged in to do that operation"""
-  NOT_LOGGED_IN
-
-  """Lack of permissions"""
-  PERMISSION_DENIED
-
-  """Operation failed"""
-  OPERATION_FAILED
-
-  """Exception occurred"""
-  EXCEPTION_OCCURRED
-
-  """User doesn't exist"""
-  USER_NOT_FOUND
-
-  """Something went wrong"""
-  POSSIBLE_FAILURE
+  """The item at the end of the edge"""
+  node: PasteTagType!
 }
 
-input ReportUserInput {
-  uid: ID!
-  reason: String!
-  clientMutationId: String
+type PasteUpdated {
+  paste: PasteBinType!
+  message: String!
 }
 
-type ReportPastePayload {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
+type PermissionDeniedError implements Error {
+  message: String!
 }
+
+type Query {
+  activePasteBins(
+    mode: PasteFeedMode! = LATEST
+    period: PasteFeedPeriod! = ALL
+
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteBinTypeConnection!
+  expiredPasteBins(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteBinTypeConnection!
+  pasteTags(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteTagTypeConnection!
+  adminPasteBins(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteBinTypeConnection!
+  languages: [Language!]!
+  pasteReports(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): PasteReportTypeConnection!
+  userReports(
+    """Returns the items in the list that come before the specified cursor."""
+    before: String = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    after: String = null
+
+    """Returns the first n items from the list."""
+    first: Int = null
+
+    """Returns the items in the list that come after the specified cursor."""
+    last: Int = null
+  ): UserReportTypeConnection!
+
+  """Returns the current user if he is not anonymous."""
+  publicUser: UserType
+  me: UserType!
+  node(
+    """The ID of the object."""
+    id: ID!
+  ): Node!
+}
+
+input RatePasteInput {
+  pasteId: Int!
+  value: RatingValue!
+}
+
+union RatePasteResult = PasteRated | PasteNotFoundError | NotAuthenticatedError | ValidationError | OperationFailedError
+
+enum RatingValue {
+  LIKE
+  DISLIKE
+}
+
+"\nRefresh token can be used to obtain a new token instead of log in again\nwhen the token expires.\n\n*This is only used if `JWT_LONG_RUNNING_REFRESH_TOKEN` is set to True.*\n"
+type RefreshTokenType {
+  """randomly generated token that is attached to a FK user."""
+  token: String!
+  created: DateTime!
+  revoked: DateTime
+  expiresAt: DateTime!
+  isExpired: Boolean!
+}
+
+input RemovePasteRatingInput {
+  pasteId: Int!
+}
+
+union RemovePasteRatingResult = PasteRatingRemoved | PasteNotFoundError | NotAuthenticatedError | OperationFailedError
+
+input RemoveTagFromPasteInput {
+  pasteId: Int!
+  tagName: String!
+}
+
+union RemoveTagFromPasteResult = TagRemovedFromPaste | PasteNotFoundError | TagNotFoundError | NotAuthenticatedError | PermissionDeniedError | OperationFailedError
 
 input ReportPasteInput {
-  pid: ID!
+  pasteId: Int!
   reason: String!
-  clientMutationId: String
 }
 
-type AddPasteBinPayload {
-  """Mutation result"""
-  ok: Boolean
+union ReportPasteResult = PasteReported | PasteNotFoundError | NotAuthenticatedError | ValidationError | OperationFailedError
 
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-
-  """Returns added paste ID"""
-  addedPasteId: Int
-
-  """Token required to upload attachments"""
-  attachmentToken: String
-  clientMutationId: String
+input ReportUserInput {
+  userId: Int!
+  reason: String!
 }
 
-input AddPasteBinInput {
-  """Title of new paste"""
-  title: String!
+union ReportUserResult = UserReported | NotAuthenticatedError | UserNotFoundError | ValidationError | OperationFailedError
 
-  """Content of a new paste"""
-  text: String!
-
-  """Expiration time"""
-  expireAfter: ExpireChoices!
-
-  """Is it private or not?"""
-  visible: Boolean!
-
-  """Syntax Highlight"""
-  language: String
-  clientMutationId: String
+input RequestPasswordResetInput {
+  email: String!
 }
 
-"""An enumeration."""
-enum ExpireChoices {
-  NEVER
-  MIN
-  HOUR
-  DAY
-  WEEK
-  MONTH
-  YEAR
-}
+union RequestPasswordResetResult = PasswordResetRequested | InvalidEmailError | OperationFailedError
 
-type DeletePasteBin {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-}
-
-type HighlightPasteBinPayload {
-  highlight: String
-  clientMutationId: String
-}
-
-input HighlightPasteBinInput {
-  id: ID!
-  clientMutationId: String
-}
-
-type HighlightPreviewPayload {
-  highlight: String
-  clientMutationId: String
-}
-
-input HighlightPreviewInput {
-  code: String!
-  lang: String!
-  clientMutationId: String
-}
-
-type AddAttachmentPayload {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
-}
-
-input AddAttachmentInput {
-  """Upload token"""
+input ResetPasswordInput {
   token: String!
-
-  """Image description"""
-  description: String
-  clientMutationId: String
+  newPassword: String!
+  confirmNewPassword: String!
 }
 
-type DeleteAttachmentPayload {
-  """Mutation result"""
-  ok: Boolean
+union ResetPasswordResult = PasswordChanged | PasswordsNotMatchError | InvalidOrExpiredTokenError | ValidationError
 
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
+type TagAddedToPaste {
+  tag: PasteTagType!
+  message: String!
 }
 
-input DeleteAttachmentInput {
-  id: ID
-  clientMutationId: String
+type TagAlreadyAssignedError implements Error {
+  message: String!
 }
 
-type RatingPasteBinPayload {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
+type TagDeleted {
+  message: String!
 }
 
-input RatingPasteBinInput {
-  paste: ID
-  liked: Boolean
-  clientMutationId: String
+type TagNotFoundError implements Error {
+  message: String!
 }
 
-type RatingPasteBinIDPayload {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  clientMutationId: String
+type TagRemovedFromPaste {
+  message: String!
 }
 
-input RatingPasteBinIDInput {
-  paste: ID
-  user: ID
-  liked: Boolean
-  clientMutationId: String
-}
+"\nthe data that was used to create the token.\n"
+type TokenPayloadType {
+  """when the token was created"""
+  origIat: DateTime!
 
-type IsPasteBinRatedPayload {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-  isRated: Boolean
-  rate: Boolean
-  likes: Int
-  dislikes: Int
-  totalRating: Int
-  clientMutationId: String
-}
-
-input IsPasteBinRatedInput {
-  paste: ID
-  clientMutationId: String
-}
-
-type AddUser {
-  ok: Boolean
-  response: String
-}
-
-type EditUser {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-}
-
-type EditUserDescription {
-  ok: Boolean
-}
-
-type DeleteUser {
-  """Mutation result"""
-  ok: Boolean
-
-  """Error string"""
-  error: String
-
-  """Numeric error code"""
-  errorCode: ErrorCode
-}
-
-type SendNewPasswordToken {
-  ok: Boolean
-  response: String
-}
-
-type SetNewPassword {
-  ok: Boolean
-  response: String
-}
-
-type VerifyNewUser {
-  ok: Boolean
-  response: String
-}
-
-"""Obtain JSON Web Token mutation"""
-type ObtainJSONWebTokenPayload {
-  payload: GenericScalar!
-  refreshExpiresIn: Int!
-  clientMutationId: String
-  token: String!
-}
-
-"""
-The `GenericScalar` scalar type represents a generic
-GraphQL scalar value that could be:
-String, Boolean, Int, Float, List or Object.
-"""
-scalar GenericScalar
-
-input ObtainJSONWebTokenInput {
-  clientMutationId: String
+  """when the token will be expired"""
+  exp: DateTime!
   username: String!
-  password: String!
 }
 
-type VerifyPayload {
-  payload: GenericScalar!
-  clientMutationId: String
-}
+"\nencapsulates the token with the payload that was used to create the token.\n"
+type TokenType {
+  payload: TokenPayloadType!
 
-input VerifyInput {
-  token: String
-  clientMutationId: String
-}
-
-type RefreshPayload {
-  payload: GenericScalar!
-  refreshExpiresIn: Int!
-  clientMutationId: String
+  """The encoded payload, namely a token."""
   token: String!
 }
 
-input RefreshInput {
-  token: String
-  clientMutationId: String
+scalar UUID
+
+"""Represents a file upload."""
+scalar Upload
+
+type UserAlreadyExistsError implements Error {
+  message: String!
 }
 
-type DeleteJSONWebTokenCookiePayload {
-  deleted: Boolean!
-  clientMutationId: String
+type UserCreated {
+  user: AppUser!
+  message: String!
 }
 
-input DeleteJSONWebTokenCookieInput {
-  clientMutationId: String
+type UserDeleted {
+  message: String!
+}
+
+input UserIdInput {
+  id: Int!
+}
+
+type UserNotFoundError implements Error {
+  message: String!
+}
+
+type UserReportType implements Node {
+  """The Globally Unique ID of this object"""
+  id: ID!
+  reason: String!
+  author: AppUser!
+  user: AppUser
+}
+
+"""A connection to a list of items."""
+type UserReportTypeConnection {
+  """Pagination data for this connection"""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection"""
+  edges: [UserReportTypeEdge!]!
+}
+
+"""An edge in a connection."""
+type UserReportTypeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: UserReportType!
+}
+
+type UserReported {
+  message: String!
+}
+
+type UserStatusType {
+  verified: Boolean!
+  archived: Boolean!
+}
+
+type UserType {
+  logentrySet: [DjangoModelType!]!
+  isSuperuser: Boolean!
+  lastLogin: DateTime
+  isStaff: Boolean!
+  isActive: Boolean!
+  dateJoined: DateTime!
+  status: UserStatusType!
+  id: ID!
+  email: String!
+  firstName: String
+  lastName: String
+  username: String!
+  archived: Boolean!
+  verified: Boolean!
+}
+
+type ValidationError implements Error {
+  message: String!
+  field: String
+}
+
+input VerifyAccountInput {
+  token: String!
+}
+
+union VerifyAccountResult = AccountVerified | InvalidOrExpiredTokenError
+
+type VerifyTokenType implements OutputInterface {
+  success: Boolean!
+  errors: ExpectedError
+  token: TokenType
+  user: UserType
 }
