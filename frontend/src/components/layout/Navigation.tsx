@@ -8,11 +8,12 @@ import {
     Sparkles,
     Sun,
 } from "lucide-react";
-import { SignInDialog } from "@/components/auth/SignInDialog";
+import { SignInDialog } from "@/features/auth/components/SignInDialog";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export const Navigation = () => (
-    <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#02040a]/95 backdrop-blur">
-        <div className="mx-auto flex min-h-18 w-full max-w-[1880px] flex-col gap-4 px-4 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+    <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#05070d]/90 backdrop-blur-xl">
+        <PageContainer className="flex min-h-18 flex-col gap-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
             <Link to="/" className="flex shrink-0 items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-lg border border-violet-400/40 bg-violet-500/10 text-violet-300 shadow-[0_0_24px_rgba(139,92,246,0.24)]">
                     <Sparkles className="size-6" />
@@ -69,7 +70,7 @@ export const Navigation = () => (
                 </button>
                 <SignInDialog />
             </nav>
-        </div>
+        </PageContainer>
     </header>
 );
 

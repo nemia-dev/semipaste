@@ -1,6 +1,8 @@
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import App from "@/app/App";
+import { AppProviders } from "@/app/providers";
 import "./index.css";
-import {AppProviders} from "@/app/providers.tsx";
 
 const rootElement = document.getElementById("root");
 
@@ -8,4 +10,10 @@ if (!rootElement) {
     throw new Error("Root element not found");
 }
 
-createRoot(rootElement).render(<AppProviders />);
+createRoot(rootElement).render(
+    <StrictMode>
+        <AppProviders>
+            <App />
+        </AppProviders>
+    </StrictMode>,
+);

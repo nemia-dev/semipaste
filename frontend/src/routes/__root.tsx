@@ -1,4 +1,5 @@
 import { Outlet, createRootRoute } from "@tanstack/react-router";
+import { PageContainer } from "@/components/layout/PageContainer";
 
 export const Route = createRootRoute({
     component: RootLayout,
@@ -11,8 +12,10 @@ function RootLayout() {
 
 function NotFound() {
     return (
-        <main className="mx-auto max-w-7xl px-6 py-12">
-            <h1 className="text-2xl font-bold">Page not found</h1>
+        <main className="py-12">
+            <PageContainer size="default">
+                <h1 className="text-2xl font-bold">Page not found</h1>
+            </PageContainer>
         </main>
     );
 }
