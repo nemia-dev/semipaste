@@ -137,7 +137,7 @@ services:
   #############
 
   backend-dev:
-    <<: [ *backend_prod, *backend_healthcheck ]
+    <<: [ *backend_dev, *backend_healthcheck ]
     container_name: "${APP}-${ENV_VERSION}-backend-dev"
     hostname: backend
     command: ["bash", "/app/start.sh", "dev"]
@@ -205,17 +205,24 @@ services:
       target: dev
     container_name: "${APP}-${ENV_VERSION}-frontend-dev"
     hostname: frontend
-    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    user: "0:0"
+    command:
+      [
+        "sh",
+        "-c",
+        "CI=true corepack pnpm install --frozen-lockfile && exec ./node_modules/.bin/vite --host 0.0.0.0 --port ${FRONTEND_PORT:-3000}"
+      ]
     env_file:
       - .env
     environment:
-      CHOKIDAR_USEPOLLING: "true"
-      WATCHPACK_POLLING: "true"
       VITE_HOST: "0.0.0.0"
       VITE_PORT: ${FRONTEND_PORT:-3000}
+      VITE_BACKEND_URL: "http://backend-dev:${BACKEND_PORT:-8000}"
     volumes:
       - ./frontend:/app
       - /app/node_modules
+    ports:
+      - "${FRONTEND_PORT:-3000}:${FRONTEND_PORT:-3000}"
     expose:
       - "${FRONTEND_PORT:-3000}"
     networks:

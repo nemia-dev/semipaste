@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.7
 
 ARG NODE_VERSION=22
+ARG APP_UID=1000
+ARG APP_GID=1000
 
 #############
 # BASE
@@ -8,12 +10,24 @@ ARG NODE_VERSION=22
 
 FROM node:${NODE_VERSION}-alpine AS base
 
+ARG APP_UID=1000
+ARG APP_GID=1000
+
 ENV APP_HOME=/app
 
 WORKDIR ${APP_HOME}
 
-RUN addgroup -g 1000 app \
-    && adduser -D -u 1000 -G app app
+RUN set -eux; \
+    if grep -qE "^[^:]+:[^:]*:${APP_GID}:" /etc/group; then \
+        addgroup -S app; \
+    else \
+        addgroup -g "${APP_GID}" -S app; \
+    fi; \
+    if grep -qE "^[^:]+:[^:]*:${APP_UID}:" /etc/passwd; then \
+        adduser -D -G app app; \
+    else \
+        adduser -D -u "${APP_UID}" -G app app; \
+    fi
 
 #############
 # DEPS

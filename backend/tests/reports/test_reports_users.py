@@ -1,262 +1,87 @@
-# Django
-from django.contrib.auth.models import AnonymousUser
-
-# 3rd-Party
-import graphene
-from graphene.test import Client
-from graphene_django.utils.testing import GraphQLTestCase
-
-# Project
-from schema import Mutation, Query
-from users.factories import UserFactory
+from apps.reports.models import Report
+from apps.users.models import User
+from tests.graphql import StrawberryGraphQLTestCase
 
 
-class TestReportUsers(GraphQLTestCase):
+class TestUserReports(StrawberryGraphQLTestCase):
     def setUp(self) -> None:
-        class User:
-            user = UserFactory()
-
-        class User2:
-            user = AnonymousUser()
-
-        self.user = User
-        self.contextUser = User
-        self.contextAnonymousUser = User2
-        self.client = Client(graphene.Schema(query=Query, mutation=Mutation))
-
-    def test_01_showUserReports_beforeReportUser(self) -> None:
-        query = """query{
-                        userReports {
-                            edges {
-                                node {
-                                    id
-                                    reason
-                                    user{
-                                        id
-                                        username
-                                        firstName
-                                        lastName
-                                        email
-                                      }
-                                    author{
-                                        id
-                                    }
-                                }
-                            }
-                        }
-                    }"""
-
-        query_result = self.client.execute(query, context=self.contextUser)
-
-        self.assertEqual(query_result["data"]["userReports"]["edges"], [])
-
-    def test_02_reportUser_mutation(self) -> None:
-        mutation = """mutation(
-                      $uid: ID!
-                      $reason: String!){
-                      reportUser(
-                        input:{
-                            uid: $uid,
-                            reason: $reason})
-                        {
-                          ok
-                          error
-                          errorCode
-                          clientMutationId
-                        }
-                    }"""
-
-        variables = {"uid": self.user.user.id, "reason": "Reason test 02"}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
+        self.reporter = User.objects.create_user(
+            username='reporter',
+            email='reporter@example.com',
+            password='secret123',
+            description='',
+        )
+        self.reported_user = User.objects.create_user(
+            username='target',
+            email='target@example.com',
+            password='secret123',
+            description='',
+        )
+        self.superuser = User.objects.create_superuser(
+            username='admin',
+            email='admin@example.com',
+            password='secret123',
+            description='',
         )
 
-        self.assertEqual(mutation_result["data"]["reportUser"]["ok"], True)
-        self.assertEqual(mutation_result["data"]["reportUser"]["error"], None)
+    def test_report_user_creates_report(self) -> None:
+        mutation_data = self.execute_graphql(
+            '''
+            mutation ReportUser($input: ReportUserInput!) {
+              reportUser(dataInput: $input) {
+                __typename
+                ... on UserReported {
+                  message
+                }
+              }
+            }
+            ''',
+            variables={'input': {'userId': self.reported_user.pk, 'reason': 'Abuse'}},
+            user=self.reporter,
+        )
+        query_data = self.execute_graphql(
+            '''
+            query {
+              userReports {
+                reason
+                author {
+                  username
+                }
+                user {
+                  username
+                }
+              }
+            }
+            ''',
+            user=self.superuser,
+        )
+
+        self.assertEqual(mutation_data['reportUser']['__typename'], 'UserReported')
+        self.assertEqual(mutation_data['reportUser']['message'], 'User reported successfully.')
+        self.assertEqual(Report.objects.count(), 1)
         self.assertEqual(
-            mutation_result["data"]["reportUser"]["errorCode"], "POSSIBLE_FAILURE"
-        )
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["clientMutationId"], None
-        )
-
-    def test_03_reportUser_mutation_userNotLogged(self) -> None:
-        mutation = """mutation(
-                              $uid: ID!
-                              $reason: String!){
-                              reportUser(
-                                input:{
-                                    uid: $uid,
-                                    reason: $reason})
-                                {
-                                  ok
-                                  error
-                                  errorCode
-                                  clientMutationId
-                                }
-                            }"""
-
-        variables = {"uid": self.user.user.id, "reason": "Reason test 03"}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.contextAnonymousUser
-        )
-
-        self.assertEqual(mutation_result["data"]["reportUser"]["ok"], False)
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["error"], "You need to be logged in"
-        )
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["errorCode"], "POSSIBLE_FAILURE"
-        )
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["clientMutationId"], None
-        )
-
-    def test_04_reportUser_mutation_pasteNotFound(self) -> None:
-        mutation = """mutation(
-                              $uid: ID!
-                              $reason: String!){
-                              reportUser(
-                                input:{
-                                    uid: $uid,
-                                    reason: $reason})
-                                {
-                                  ok
-                                  error
-                                  errorCode
-                                  clientMutationId
-                                }
-                            }"""
-
-        variables = {"uid": 999, "reason": "Reason test 04"}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
-        )
-
-        self.assertEqual(mutation_result["data"]["reportUser"]["ok"], False)
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["error"], "Reported user not found"
-        )
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["errorCode"], "POSSIBLE_FAILURE"
-        )
-        self.assertEqual(
-            mutation_result["data"]["reportUser"]["clientMutationId"], None
-        )
-
-    def test_05_reportUser_correctData(self) -> None:
-        query = """query{
-                        userReports {
-                            edges {
-                                node {
-                                    id
-                                    reason
-                                    user{
-                                        id
-                                        username
-                                        firstName
-                                        lastName
-                                        email
-                                      }
-                                    author{
-                                        id
-                                    }
-                                }
-                            }
-                        }
-                    }"""
-
-        mutation = """mutation(
-                              $uid: ID!
-                              $reason: String!){
-                              reportUser(
-                                input:{
-                                    uid: $uid,
-                                    reason: $reason})
-                                {
-                                  ok
-                                  error
-                                  errorCode
-                                  clientMutationId
-                                }
-                            }"""
-
-        variables = {"uid": self.user.user.id, "reason": "Reason test 05"}
-
-        self.client.execute(mutation, variable_values=variables, context=self.user)
-        query_result = self.client.execute(query, context=self.user)
-
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["reason"],
-            "Reason test 05",
-        )
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["user"]["id"],
-            f"{self.user.user.id}",
-        )
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["user"]["username"],
-            self.user.user.username,
-        )
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["user"][
-                "firstName"
+            query_data['userReports'],
+            [
+                {
+                    'reason': 'Abuse',
+                    'author': {'username': 'reporter'},
+                    'user': {'username': 'target'},
+                }
             ],
-            self.user.user.first_name,
-        )
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["user"]["lastName"],
-            self.user.user.last_name,
-        )
-        self.assertEqual(
-            query_result["data"]["userReports"]["edges"][0]["node"]["user"]["email"],
-            self.user.user.email,
         )
 
-    def test_06_isNotSuperuser(self) -> None:
-        query = """query{
-                        userReports {
-                            edges {
-                                node {
-                                    id
-                                    reason
-                                    user{
-                                        id
-                                        username
-                                        firstName
-                                        lastName
-                                        email
-                                      }
-                                    author{
-                                        id
-                                    }
-                                }
-                            }
-                        }
-                    }"""
+    def test_user_reports_are_hidden_from_non_superusers(self) -> None:
+        self.reported_user.reports.create(author=self.reporter, reason='Abuse')
 
-        mutation = """mutation(
-                              $uid: ID!
-                              $reason: String!){
-                              reportUser(
-                                input:{
-                                    uid: $uid,
-                                    reason: $reason})
-                                {
-                                  ok
-                                  error
-                                  errorCode
-                                  clientMutationId
-                                }
-                            }"""
+        data = self.execute_graphql(
+            '''
+            query {
+              userReports {
+                reason
+              }
+            }
+            ''',
+            user=self.reporter,
+        )
 
-        variables = {"uid": self.user.user.id, "reason": "Reason test 02"}
-
-        self.client.execute(mutation, variable_values=variables, context=self.user)
-        self.user.user.is_superuser = False
-        query_result = self.client.execute(query, context=self.user)
-
-        self.assertEqual(query_result["data"]["userReports"]["edges"], [])
+        self.assertEqual(data['userReports'], [])

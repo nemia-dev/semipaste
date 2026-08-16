@@ -1,0 +1,98 @@
+query PublicUser {
+  publicUser {
+    ...UserFields
+  }
+}
+
+query Me {
+  me {
+    ...UserFields
+    logentrySet {
+      ...DjangoModelFields
+    }
+  }
+}
+
+mutation AddUser($input: AddUserInput!) {
+  addUser(input: $input) {
+    __typename
+    ... on UserCreated {
+      message
+      user {
+        ...AppUserFields
+      }
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on UserAlreadyExistsError {
+      ...ErrorFields
+    }
+    ... on PasswordsNotMatchError {
+      ...ErrorFields
+    }
+    ... on InvalidEmailError {
+      ...ErrorFields
+    }
+    ... on EmailAlreadyExistsError {
+      ...ErrorFields
+    }
+    ... on EmailSendingError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation DeleteUser($input: UserIdInput!) {
+  deleteUser(input: $input) {
+    __typename
+    ... on UserDeleted {
+      message
+    }
+    ... on UserNotFoundError {
+      ...ErrorFields
+    }
+    ... on PermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation EditUser($dataInput: EditUserInput!) {
+  editUser(dataInput: $dataInput) {
+    __typename
+    ... on AppUser {
+      ...AppUserFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on PermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on UserNotFoundError {
+      ...ErrorFields
+    }
+    ... on UserAlreadyExistsError {
+      ...ErrorFields
+    }
+    ... on InvalidEmailError {
+      ...ErrorFields
+    }
+    ... on EmailAlreadyExistsError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}

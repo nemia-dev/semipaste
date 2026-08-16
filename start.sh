@@ -130,7 +130,7 @@ run_flower() {
 }
 
 check_backend_health() {
-  curl --fail --silent "http://127.0.0.1:${PORT}/graphql/v1/" >/dev/null
+  curl --fail --silent "http://127.0.0.1:${PORT}/api/v1/" >/dev/null
 }
 
 check_celery_health() {

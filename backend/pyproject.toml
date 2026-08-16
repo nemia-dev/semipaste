@@ -160,13 +160,12 @@ skip_covered = true
 fail_under = 70
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "project.settings"
+DJANGO_SETTINGS_MODULE = "project.pytest_settings"
 pythonpath = ["."]
 testpaths = ["tests"]
 python_files = ["test_*.py", "*_test.py"]
 norecursedirs = [".venv", ".git", "node_modules", "static", "templates"]
 addopts = "--cov --cov-report=term-missing"
-env = ["IS_TEST_RUN=1", "DJANGO_CONFIGURATION=Dev"]
 
 
 [tool.mypy]

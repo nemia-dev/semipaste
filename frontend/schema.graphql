@@ -24,8 +24,7 @@ input AddUserInput {
 
 union AddUserResult = UserCreated | UserAlreadyExistsError | ValidationError | OperationFailedError | PasswordsNotMatchError | InvalidEmailError | EmailAlreadyExistsError | EmailSendingError
 
-type AppUser implements Node {
-  """The Globally Unique ID of this object"""
+type AppUser {
   id: ID!
   username: String!
   firstName: String!
@@ -44,8 +43,7 @@ type AttachmentNotFoundError implements Error {
   message: String!
 }
 
-type AttachmentType implements Node {
-  """The Globally Unique ID of this object"""
+type AttachmentType {
   id: ID!
   image: DjangoImageType!
   description: String
@@ -161,6 +159,34 @@ interface Error {
 "\n\t\tErrors messages and codes mapped to\n\t\tfields or non fields errors.\n\t\tExample:\n\t\t{\n\t\t\tfield_name: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t],\n\t\t\tother_field: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t],\n\t\t\tnonFieldErrors: [\n\t\t\t\t{\n\t\t\t\t\t\"message\": \"error message\",\n\t\t\t\t\t\"code\": \"error_code\"\n\t\t\t\t}\n\t\t\t]\n\t\t}\n\t\t"
 scalar ExpectedError
 
+type ExploreLanguage {
+  language: String!
+  pasteCount: Int!
+}
+
+type ExplorePastes {
+  pastes: [PasteBinType!]!
+  page: Int!
+  pageSize: Int!
+  totalCount: Int!
+  totalPages: Int!
+  trendingTags: [ExploreTag!]!
+  popularLanguages: [ExploreLanguage!]!
+  stats: ExploreStats!
+  featuredPaste: PasteBinType
+}
+
+type ExploreStats {
+  totalPastes: Int!
+  totalLikes: Int!
+  contributors: Int!
+}
+
+type ExploreTag {
+  name: String!
+  pasteCount: Int!
+}
+
 type InvalidAttachmentTokenError implements Error {
   message: String!
 }
@@ -199,19 +225,13 @@ type Mutation {
   reportUser(dataInput: ReportUserInput!): ReportUserResult!
 
   "Obtain JSON web token for given user.\n\n    Allow to perform login with different fields, The fields are defined\n    on settings.\n\n    Not verified users can log in by default. This can be changes on\n    settings.\n\n    If user is archived, make it unarchived and return\n    `unarchiving=True` on OutputBase.\n    "
-  tokenAuth(email: String!, username: String!, password: String!, userEntry: String!, identifier: UUID!): ObtainJSONWebTokenType!
+  tokenAuth(username: String!, password: String!): ObtainJSONWebTokenType!
 
   "### refreshToken to generate a new login token:\n\n    *Use this only if `JWT_LONG_RUNNING_REFRESH_TOKEN` is True*\n\n    using the refresh-token you already got during authorization, and\n    obtain a brand-new token (and possibly a new refresh token if you\n    revoked the previous). This is an alternative to log in when your\n    token expired.\n    "
   refreshToken(refreshToken: String!, revokeRefreshToken: Boolean!): ObtainJSONWebTokenType!
 
   "### Checks if a token is not expired and correct.\n\n    *Note that this is not for refresh tokens.*\n    "
   verifyToken(token: String!): VerifyTokenType!
-}
-
-"""An object with a Globally Unique ID"""
-interface Node {
-  """The Globally Unique ID of this object"""
-  id: ID!
 }
 
 type NotAuthenticatedError implements Error {
@@ -236,21 +256,6 @@ interface OutputInterface {
   errors: ExpectedError
 }
 
-"""Information to aid in pagination."""
-type PageInfo {
-  """When paginating forwards, are there more items?"""
-  hasNextPage: Boolean!
-
-  """When paginating backwards, are there more items?"""
-  hasPreviousPage: Boolean!
-
-  """When paginating backwards, the cursor to continue."""
-  startCursor: String
-
-  """When paginating forwards, the cursor to continue."""
-  endCursor: String
-}
-
 type PasswordChanged {
   message: String!
 }
@@ -263,8 +268,7 @@ type PasswordsNotMatchError implements Error {
   message: String!
 }
 
-type PasteBinType implements Node {
-  """The Globally Unique ID of this object"""
+type PasteBinType {
   id: ID!
   title: String!
   text: String!
@@ -272,27 +276,10 @@ type PasteBinType implements Node {
   language: String!
   createdAt: DateTime!
   expiresAt: DateTime
+  author: AppUser
   tags: [PasteTagType!]!
   attachments: [AttachmentType!]!
   ratingStatus: PasteRatingStatus!
-}
-
-"""A connection to a list of items."""
-type PasteBinTypeConnection {
-  """Pagination data for this connection"""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection"""
-  edges: [PasteBinTypeEdge!]!
-}
-
-"""An edge in a connection."""
-type PasteBinTypeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: PasteBinType!
 }
 
 type PasteCreated {
@@ -355,71 +342,21 @@ type PasteRatingStatus {
   totalRating: Int!
 }
 
-type PasteReportType implements Node {
-  """The Globally Unique ID of this object"""
+type PasteReportType {
   id: ID!
   reason: String!
   author: AppUser!
   paste: PasteBinType
 }
 
-"""A connection to a list of items."""
-type PasteReportTypeConnection {
-  """Pagination data for this connection"""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection"""
-  edges: [PasteReportTypeEdge!]!
-}
-
-"""An edge in a connection."""
-type PasteReportTypeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: PasteReportType!
-}
-
 type PasteReported {
   message: String!
 }
 
-type PasteTagType implements Node {
-  """The Globally Unique ID of this object"""
+type PasteTagType {
   id: ID!
   name: String!
-  activePasteBins(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteBinTypeConnection!
-}
-
-"""A connection to a list of items."""
-type PasteTagTypeConnection {
-  """Pagination data for this connection"""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection"""
-  edges: [PasteTagTypeEdge!]!
-}
-
-"""An edge in a connection."""
-type PasteTagTypeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: PasteTagType!
+  activePasteBins: [PasteBinType!]!
 }
 
 type PasteUpdated {
@@ -432,96 +369,18 @@ type PermissionDeniedError implements Error {
 }
 
 type Query {
-  activePasteBins(
-    mode: PasteFeedMode! = LATEST
-    period: PasteFeedPeriod! = ALL
-
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteBinTypeConnection!
-  expiredPasteBins(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteBinTypeConnection!
-  pasteTags(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteTagTypeConnection!
-  adminPasteBins(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteBinTypeConnection!
+  explorePastes(language: String = null, tag: String = null, mode: PasteFeedMode! = LATEST, period: PasteFeedPeriod! = ALL, page: Int! = 1, pageSize: Int! = 12): ExplorePastes!
+  activePasteBins(mode: PasteFeedMode! = LATEST, period: PasteFeedPeriod! = ALL): [PasteBinType!]!
+  expiredPasteBins: [PasteBinType!]!
+  pasteTags: [PasteTagType!]!
+  adminPasteBins: [PasteBinType!]!
   languages: [Language!]!
-  pasteReports(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): PasteReportTypeConnection!
-  userReports(
-    """Returns the items in the list that come before the specified cursor."""
-    before: String = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    after: String = null
-
-    """Returns the first n items from the list."""
-    first: Int = null
-
-    """Returns the items in the list that come after the specified cursor."""
-    last: Int = null
-  ): UserReportTypeConnection!
+  pasteReports: [PasteReportType!]!
+  userReports: [UserReportType!]!
 
   """Returns the current user if he is not anonymous."""
   publicUser: UserType
   me: UserType!
-  node(
-    """The ID of the object."""
-    id: ID!
-  ): Node!
 }
 
 input RatePasteInput {
@@ -626,8 +485,6 @@ type TokenType {
   token: String!
 }
 
-scalar UUID
-
 """Represents a file upload."""
 scalar Upload
 
@@ -652,30 +509,11 @@ type UserNotFoundError implements Error {
   message: String!
 }
 
-type UserReportType implements Node {
-  """The Globally Unique ID of this object"""
+type UserReportType {
   id: ID!
   reason: String!
   author: AppUser!
   user: AppUser
-}
-
-"""A connection to a list of items."""
-type UserReportTypeConnection {
-  """Pagination data for this connection"""
-  pageInfo: PageInfo!
-
-  """Contains the nodes in this connection"""
-  edges: [UserReportTypeEdge!]!
-}
-
-"""An edge in a connection."""
-type UserReportTypeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: UserReportType!
 }
 
 type UserReported {
@@ -695,11 +533,11 @@ type UserType {
   isActive: Boolean!
   dateJoined: DateTime!
   status: UserStatusType!
-  id: ID!
-  email: String!
+  username: String!
   firstName: String
   lastName: String
-  username: String!
+  id: ID!
+  email: String!
   archived: Boolean!
   verified: Boolean!
 }

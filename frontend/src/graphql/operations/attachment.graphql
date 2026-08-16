@@ -1,0 +1,41 @@
+mutation AddAttachment($input: AddAttachmentInput!) {
+  addAttachment(input: $input) {
+    __typename
+    ... on AttachmentUploaded {
+      message
+      attachment {
+        ...AttachmentFields
+      }
+    }
+    ... on AttachmentUploadExpiredError {
+      ...ErrorFields
+    }
+    ... on InvalidAttachmentTokenError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation DeleteAttachment($dataInput: DeleteAttachmentInput!) {
+  deleteAttachment(dataInput: $dataInput) {
+    __typename
+    ... on AttachmentDeleted {
+      message
+    }
+    ... on AttachmentNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on PermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}

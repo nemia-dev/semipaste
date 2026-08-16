@@ -1,5 +1,7 @@
 from strawberry import Info
 
+from gqlauth.models import UserStatus
+
 from apps.users.graphql.errors import InvalidOrExpiredTokenError
 from apps.users.graphql.inputs import VerifyAccountInput
 from apps.users.graphql.results import AccountVerified, VerifyAccountResult
@@ -19,6 +21,7 @@ def verify_account(info: Info, data_input: VerifyAccountInput) -> VerifyAccountR
     user = verification.user
     user.is_verified = True
     user.save(update_fields=["is_verified"])
+    UserStatus.objects.update_or_create(user=user, defaults={"verified": True})
 
     verification.mark_as_used()
 

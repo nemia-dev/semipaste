@@ -1,10 +1,13 @@
+from __future__ import annotations
+
 import strawberry
 import strawberry_django
 from django.db.models import Count, Q
 from django.utils import timezone
-from strawberry import auto, relay, Info
+from strawberry import auto, Info
 
 from apps.pastes.models import Attachment, PasteBin, PasteTag, Rating
+from apps.users.graphql.types import UserType
 
 
 @strawberry.type
@@ -17,28 +20,24 @@ class PasteRatingStatus:
 
 
 @strawberry_django.type(PasteTag)
-class PasteTagType(relay.Node):
-    id: relay.NodeID[int]
-
+class PasteTagType:
+    id: auto
     name: auto
 
-    @relay.connection(relay.ListConnection["PasteBinType"])
-    def active_paste_bins(self, info: Info) -> list[PasteBin]:
+    @strawberry.field
+    def active_paste_bins(self, info: Info) -> list[PasteBinType]:
         return list(
             self.pastes.filter(
                 visible=True,
             )
-            .filter(
-                Q(expires_at__isnull=True)
-                | Q(expires_at__gte=timezone.now())
-            )
-            .order_by("-created_at")
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gte=timezone.now()))
+            .order_by('-created_at')
         )
 
 
 @strawberry_django.type(Attachment)
-class AttachmentType(relay.Node):
-    id: relay.NodeID[int]
+class AttachmentType:
+    id: auto
     image: auto
     description: auto
 
@@ -49,8 +48,8 @@ class AttachmentType(relay.Node):
 
 
 @strawberry_django.type(PasteBin)
-class PasteBinType(relay.Node):
-    id: relay.NodeID[int]
+class PasteBinType:
+    id: auto
 
     title: auto
     text: auto
@@ -58,6 +57,7 @@ class PasteBinType(relay.Node):
     language: auto
     created_at: auto
     expires_at: auto
+    author: UserType | None
     tags: list[PasteTagType]
     attachments: list[AttachmentType]
 
@@ -65,28 +65,23 @@ class PasteBinType(relay.Node):
     def rating_status(self, info: Info) -> PasteRatingStatus:
         rating_counts = self.ratings.aggregate(
             likes=Count(
-                "id",
+                'id',
                 filter=Q(value=Rating.RatingValue.LIKE),
             ),
             dislikes=Count(
-                "id",
+                'id',
                 filter=Q(value=Rating.RatingValue.DISLIKE),
             ),
         )
 
-        likes = rating_counts["likes"] or 0
-        dislikes = rating_counts["dislikes"] or 0
+        likes = rating_counts['likes'] or 0
+        dislikes = rating_counts['dislikes'] or 0
 
         user = info.context.request.user
         user_rating = None
 
         if user.is_authenticated:
-            user_rating = (
-                self.ratings
-                .filter(user=user)
-                .values_list("value", flat=True)
-                .first()
-            )
+            user_rating = self.ratings.filter(user=user).values_list('value', flat=True).first()
 
         return PasteRatingStatus(
             is_rated=user_rating is not None,
@@ -95,4 +90,3 @@ class PasteBinType(relay.Node):
             dislikes=dislikes,
             total_rating=likes - dislikes,
         )
-

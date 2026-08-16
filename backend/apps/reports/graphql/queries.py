@@ -2,7 +2,7 @@ import logging
 
 import strawberry
 from django.contrib.contenttypes.models import ContentType
-from strawberry import relay, Info
+from strawberry import Info
 
 from apps.pastes.models import PasteBin
 from apps.reports.graphql.types import PasteReportType, UserReportType
@@ -14,9 +14,8 @@ logger = logging.getLogger(__name__)
 
 @strawberry.type
 class ReportQuery:
-
-    @relay.connection(relay.ListConnection[PasteReportType])
-    def paste_reports(self, info: Info) -> list[Report]:
+    @strawberry.field()
+    def paste_reports(self, info: Info) -> list[PasteReportType]:
         user = info.context.request.user
 
         if not user.is_superuser:
@@ -33,8 +32,8 @@ class ReportQuery:
             .order_by("-id")
         )
 
-    @relay.connection(relay.ListConnection[UserReportType])
-    def user_reports(self, info: Info) -> list[Report]:
+    @strawberry.field()
+    def user_reports(self, info: Info) -> list[UserReportType]:
         user = info.context.request.user
 
         if not user.is_superuser:
@@ -50,4 +49,3 @@ class ReportQuery:
             .select_related("author", "content_type")
             .order_by("-id")
         )
-

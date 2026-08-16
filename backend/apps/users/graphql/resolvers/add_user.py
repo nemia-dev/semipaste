@@ -1,9 +1,11 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.utils.crypto import get_random_string
+from gqlauth.models import UserStatus
 from strawberry import Info
 
 from api.graphql.errors import OperationFailedError, ValidationError
@@ -15,7 +17,8 @@ from apps.users.graphql.errors import (
 )
 from apps.users.graphql.inputs import AddUserInput
 from apps.users.graphql.results import AddUserResult, UserCreated
-from apps.users.models import UserVerification
+from apps.users.models import UserVerificationType
+from apps.users.services.verification_tokens import create_verification_token
 
 User = get_user_model()
 
@@ -60,12 +63,11 @@ def add_user(info: Info, input: AddUserInput) -> AddUserResult:
                 password=password,
             )
 
-            code = get_random_string(10)
-
-            UserVerification.objects.create(
+            UserStatus.objects.update_or_create(user=user, defaults={'verified': False})
+            code = create_verification_token(
                 user=user,
-                verification_code=code,
-                code_type="token",
+                token_type=UserVerificationType.ACCOUNT_ACTIVATION,
+                expires_in=timedelta(days=1),
             )
     except IntegrityError:
         return OperationFailedError(

@@ -1,0 +1,148 @@
+fragment ErrorFields on Error {
+  message
+}
+
+fragment ValidationErrorFields on ValidationError {
+  message
+  field
+}
+
+fragment DjangoImageFields on DjangoImageType {
+  name
+  path
+  url
+  width
+  height
+  size
+}
+
+fragment AttachmentFields on AttachmentType {
+  id
+  description
+  url
+  image {
+    ...DjangoImageFields
+  }
+}
+
+fragment PasteRatingStatusFields on PasteRatingStatus {
+  isRated
+  value
+  likes
+  dislikes
+  totalRating
+}
+
+fragment PasteTagFields on PasteTagType {
+  id
+  name
+}
+
+fragment AppUserFields on AppUser {
+  id
+  username
+  email
+  firstName
+  lastName
+  description
+  isSuperuser
+  isVerified
+}
+
+fragment UserStatusFields on UserStatusType {
+  verified
+  archived
+}
+
+fragment UserFields on UserType {
+  id
+  username
+  email
+  firstName
+  lastName
+  isStaff
+  isSuperuser
+  isActive
+  archived
+  verified
+  dateJoined
+  lastLogin
+  status {
+    ...UserStatusFields
+  }
+}
+
+fragment LanguageFields on Language {
+  value
+  label
+}
+
+fragment DjangoModelFields on DjangoModelType {
+  pk
+}
+
+fragment PasteFields on PasteBinType {
+  id
+  title
+  text
+  visible
+  language
+  createdAt
+  expiresAt
+  author {
+    id
+    username
+  }
+  tags {
+    ...PasteTagFields
+  }
+  attachments {
+    ...AttachmentFields
+  }
+  ratingStatus {
+    ...PasteRatingStatusFields
+  }
+}
+
+fragment PasteReportFields on PasteReportType {
+  id
+  reason
+  author {
+    ...AppUserFields
+  }
+  paste {
+    ...PasteFields
+  }
+}
+
+fragment UserReportFields on UserReportType {
+  id
+  reason
+  author {
+    ...AppUserFields
+  }
+  user {
+    ...AppUserFields
+  }
+}
+
+fragment TokenPayloadFields on TokenPayloadType {
+  origIat
+  exp
+  username
+}
+
+fragment TokenFields on TokenType {
+  token
+  payload {
+    ...TokenPayloadFields
+  }
+}
+
+fragment RefreshTokenFields on RefreshTokenType {
+  token
+  created
+  revoked
+  expiresAt
+  isExpired
+}

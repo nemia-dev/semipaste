@@ -1,0 +1,80 @@
+query PasteTags {
+  pasteTags {
+    ...PasteTagFields
+    activePasteBins {
+      ...PasteFields
+    }
+  }
+}
+
+mutation AddTagToPaste($input: AddTagToPasteInput!) {
+  addTagToPaste(input: $input) {
+    __typename
+    ... on TagAddedToPaste {
+      message
+      tag {
+        ...PasteTagFields
+      }
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on EmptyTagNameError {
+      ...ErrorFields
+    }
+    ... on TagAlreadyAssignedError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation RemoveTagFromPaste($dataInput: RemoveTagFromPasteInput!) {
+  removeTagFromPaste(dataInput: $dataInput) {
+    __typename
+    ... on TagRemovedFromPaste {
+      message
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on TagNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on PermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation DeleteTag($dataInput: DeleteTagInput!) {
+  deleteTag(dataInput: $dataInput) {
+    __typename
+    ... on TagDeleted {
+      message
+    }
+    ... on TagNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on PermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}

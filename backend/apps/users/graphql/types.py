@@ -1,13 +1,13 @@
 import strawberry_django
 from django.contrib.auth import get_user_model
-from strawberry import auto, relay
+from strawberry import auto
 
 User = get_user_model()
 
 
-@strawberry_django.type(User, name='AppUser')
-class UserType(relay.Node):
-    id: relay.NodeID[int]
+@strawberry_django.type(User, name="AppUser")
+class UserType:
+    id: auto
 
     username: auto
     first_name: auto

@@ -1,0 +1,89 @@
+mutation RequestPasswordReset($dataInput: RequestPasswordResetInput!) {
+  requestPasswordReset(dataInput: $dataInput) {
+    __typename
+    ... on PasswordResetRequested {
+      message
+    }
+    ... on InvalidEmailError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation ResetPassword($dataInput: ResetPasswordInput!) {
+  resetPassword(dataInput: $dataInput) {
+    __typename
+    ... on PasswordChanged {
+      message
+    }
+    ... on PasswordsNotMatchError {
+      ...ErrorFields
+    }
+    ... on InvalidOrExpiredTokenError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+  }
+}
+
+mutation VerifyAccount($dataInput: VerifyAccountInput!) {
+  verifyAccount(dataInput: $dataInput) {
+    __typename
+    ... on AccountVerified {
+      message
+    }
+    ... on InvalidOrExpiredTokenError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation TokenAuth($password: String!, $username: String!) {
+  tokenAuth(password: $password, username: $username) {
+    success
+    errors
+    user {
+      ...UserFields
+    }
+    token {
+      ...TokenFields
+    }
+    refreshToken {
+      ...RefreshTokenFields
+    }
+  }
+}
+
+mutation RefreshToken($refreshToken: String!, $revokeRefreshToken: Boolean!) {
+  refreshToken(refreshToken: $refreshToken, revokeRefreshToken: $revokeRefreshToken) {
+    success
+    errors
+    user {
+      ...UserFields
+    }
+    token {
+      ...TokenFields
+    }
+    refreshToken {
+      ...RefreshTokenFields
+    }
+  }
+}
+
+mutation VerifyToken($token: String!) {
+  verifyToken(token: $token) {
+    success
+    errors
+    token {
+      ...TokenFields
+    }
+    user {
+      ...UserFields
+    }
+  }
+}

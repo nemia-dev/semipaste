@@ -1,0 +1,186 @@
+query ActivePasteBins($mode: PasteFeedMode! = LATEST, $period: PasteFeedPeriod! = ALL) {
+  activePasteBins(mode: $mode, period: $period) {
+    ...PasteFields
+  }
+}
+
+query ExpiredPasteBins {
+  expiredPasteBins {
+    ...PasteFields
+  }
+}
+
+query AdminPasteBins {
+  adminPasteBins {
+    ...PasteFields
+  }
+}
+
+query Languages {
+  languages {
+    ...LanguageFields
+  }
+}
+
+query ExplorePastes(
+  $language: String
+  $tag: String
+  $mode: PasteFeedMode! = LATEST
+  $period: PasteFeedPeriod! = ALL
+  $page: Int! = 1
+  $pageSize: Int! = 12
+) {
+  explorePastes(
+    language: $language
+    tag: $tag
+    mode: $mode
+    period: $period
+    page: $page
+    pageSize: $pageSize
+  ) {
+    pastes {
+      ...PasteFields
+    }
+    page
+    pageSize
+    totalCount
+    totalPages
+    trendingTags {
+      name
+      pasteCount
+    }
+    popularLanguages {
+      language
+      pasteCount
+    }
+    stats {
+      totalPastes
+      totalLikes
+      contributors
+    }
+    featuredPaste {
+      ...PasteFields
+    }
+  }
+}
+
+mutation CreatePaste($dataInput: CreatePasteInput!) {
+  createPaste(dataInput: $dataInput) {
+    __typename
+    ... on PasteCreated {
+      message
+      attachmentToken
+      paste {
+        ...PasteFields
+      }
+    }
+    ... on EmptyPasteTitleError {
+      ...ErrorFields
+    }
+    ... on EmptyPasteTextError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation EditPaste($dataInput: EditPasteInput!) {
+  editPaste(dataInput: $dataInput) {
+    __typename
+    ... on PasteUpdated {
+      message
+      paste {
+        ...PasteFields
+      }
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on PastePermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on EmptyPasteTitleError {
+      ...ErrorFields
+    }
+    ... on EmptyPasteTextError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation DeletePaste($dataInput: DeletePasteInput!) {
+  deletePaste(dataInput: $dataInput) {
+    __typename
+    ... on PasteDeleted {
+      message
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on PastePermissionDeniedError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation RatePaste($dataInput: RatePasteInput!) {
+  ratePaste(dataInput: $dataInput) {
+    __typename
+    ... on PasteRated {
+      message
+      status {
+        ...PasteRatingStatusFields
+      }
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation RemovePasteRating($dataInput: RemovePasteRatingInput!) {
+  removePasteRating(dataInput: $dataInput) {
+    __typename
+    ... on PasteRatingRemoved {
+      message
+      status {
+        ...PasteRatingStatusFields
+      }
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}

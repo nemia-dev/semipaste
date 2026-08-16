@@ -1,129 +1,140 @@
-# Standard Library
-
-# Django
-
-
-# 3rd-Party
-import graphene
-from graphene.test import Client
-from graphene_django.utils.testing import GraphQLTestCase
-
-# Project
-from schema import Mutation, Query
-from users.factories import UserFactory
+from apps.pastes.models import PasteBin
+from apps.pastes.models import PasteTag
+from apps.pastes.services.expiry import PasteExpireChoices
+from apps.users.models import User
+from tests.graphql import StrawberryGraphQLTestCase
 
 
-class TestSchema(GraphQLTestCase):
+class TestPasteTags(StrawberryGraphQLTestCase):
     def setUp(self) -> None:
-        class User:
-            user = UserFactory()
-
-        self.user = User
-        self.client = Client(graphene.Schema(query=Query, mutation=Mutation))
-
-    def test_01_addTag_01(self) -> None:
-        mutation = """mutation($tagName: String){
-                        addTag(tagName: $tagName){
-   	                        ok
-                            response
-                        }
-                    }"""
-        variables = {"tagName": "Test"}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
+        self.user = User.objects.create_user(
+            username='author',
+            email='author@example.com',
+            password='secret123',
+            description='',
+        )
+        self.superuser = User.objects.create_superuser(
+            username='admin',
+            email='admin@example.com',
+            password='secret123',
+            description='',
+        )
+        self.paste = PasteBin.objects.create(
+            title='Tagged paste',
+            text='Body',
+            visible=True,
+            expire_after=PasteExpireChoices.DAY,
+            author=self.user,
         )
 
-        self.assertEqual(mutation_result["data"]["addTag"]["ok"], True)
-        self.assertEqual(mutation_result["data"]["addTag"]["response"], "tag saved")
-
-    def test_02_addTag_02(self) -> None:
-        mutation = """mutation($tagName: String){
-                                addTag(tagName: $tagName){
-           	                        ok
-                                    response
-                                }
-                            }"""
-        variables = {"tagName": "Test"}
-
-        self.client.execute(mutation, variable_values=variables, context=self.user)
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
+    def test_add_tag_to_paste_normalizes_tag_name(self) -> None:
+        data = self.execute_graphql(
+            '''
+            mutation AddTag($input: AddTagToPasteInput!) {
+              addTagToPaste(input: $input) {
+                __typename
+                ... on TagAddedToPaste {
+                  message
+                  tag {
+                    name
+                  }
+                }
+              }
+            }
+            ''',
+            variables={'input': {'pasteId': self.paste.pk, 'tagName': 'Python'}},
+            user=self.user,
         )
 
-        self.assertEqual(mutation_result["data"]["addTag"]["ok"], False)
+        payload = data['addTagToPaste']
+
+        self.assertEqual(payload['__typename'], 'TagAddedToPaste')
+        self.assertEqual(payload['message'], 'Tag added to paste.')
+        self.assertEqual(payload['tag']['name'], 'python')
+        self.assertEqual(list(self.paste.tags.values_list('name', flat=True)), ['python'])
+
+    def test_delete_tag_requires_superuser(self) -> None:
+        tag = PasteTag.objects.create(name='python')
+        self.paste.tags.add(tag)
+
+        mutation = '''
+        mutation DeleteTag($input: DeleteTagInput!) {
+          deleteTag(dataInput: $input) {
+            __typename
+            ... on PermissionDeniedError {
+              message
+            }
+            ... on TagDeleted {
+              message
+            }
+          }
+        }
+        '''
+
+        regular_user_data = self.execute_graphql(
+            mutation,
+            variables={'input': {'tagName': 'python'}},
+            user=self.user,
+        )
+        superuser_data = self.execute_graphql(
+            mutation,
+            variables={'input': {'tagName': 'python'}},
+            user=self.superuser,
+        )
+
+        self.assertEqual(regular_user_data['deleteTag']['__typename'], 'PermissionDeniedError')
         self.assertEqual(
-            mutation_result["data"]["addTag"]["response"], "name already exist"
+            regular_user_data['deleteTag']['message'],
+            'Only superusers can delete tags globally.',
+        )
+        self.assertEqual(superuser_data['deleteTag']['__typename'], 'TagDeleted')
+        self.assertFalse(PasteTag.objects.filter(name='python').exists())
+
+    def test_remove_tag_from_paste_requires_owner(self) -> None:
+        outsider = User.objects.create_user(
+            username='outsider',
+            email='outsider@example.com',
+            password='secret123',
+            description='',
+        )
+        tag = PasteTag.objects.create(name='python')
+        self.paste.tags.add(tag)
+
+        mutation = '''
+        mutation RemoveTag($input: RemoveTagFromPasteInput!) {
+          removeTagFromPaste(dataInput: $input) {
+            __typename
+            ... on PermissionDeniedError {
+              message
+            }
+            ... on TagRemovedFromPaste {
+              message
+            }
+          }
+        }
+        '''
+
+        denied_data = self.execute_graphql(
+            mutation,
+            variables={'input': {'pasteId': self.paste.pk, 'tagName': 'python'}},
+            user=outsider,
+        )
+        removed_data = self.execute_graphql(
+            mutation,
+            variables={'input': {'pasteId': self.paste.pk, 'tagName': 'python'}},
+            user=self.user,
         )
 
-    def test_03_addTag_03(self) -> None:
-        mutation = """mutation($tagName: String){
-                                addTag(tagName: $tagName){
-           	                        ok
-                                    response
-                                }
-                            }"""
-        variables = {"tagName": ""}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
-        )
-
-        self.assertEqual(mutation_result["data"]["addTag"]["ok"], False)
-        self.assertEqual(mutation_result["data"]["addTag"]["response"], "no name given")
-
-    def test_04_deleteTag_01(self) -> None:
-        mutation_add = """mutation($tagName: String){
-                                        addTag(tagName: $tagName){
-                   	                        ok
-                                            response
-                                        }
-                                    }"""
-        variables_add = {"tagName": "Test"}
-        mutation_delete = """mutation($tagName: String){
-                                deleteTag(tagName: $tagName){
-           	                        ok
-           	                        error
-           	                        errorCode
-                                    response
-                                }
-                            }"""
-        variables_delete = {"tagName": "Test"}
-
-        self.client.execute(
-            mutation_add, variable_values=variables_add, context=self.user
-        )
-        mutation_result = self.client.execute(
-            mutation_delete, variable_values=variables_delete, context=self.user
-        )
-
-        self.assertEqual(mutation_result["data"]["deleteTag"]["ok"], True)
-        self.assertEqual(mutation_result["data"]["deleteTag"]["error"], None)
         self.assertEqual(
-            mutation_result["data"]["deleteTag"]["errorCode"], "POSSIBLE_FAILURE"
-        )
-        self.assertEqual(mutation_result["data"]["deleteTag"]["response"], "All done")
-
-    def test_05_deleteTag_02(self) -> None:
-        mutation = """mutation($tagName: String){
-                                        deleteTag(tagName: $tagName){
-                   	                        ok
-                   	                        error
-                   	                        errorCode
-                                            response
-                                        }
-                                    }"""
-        variables = {"tagName": "Test"}
-
-        mutation_result = self.client.execute(
-            mutation, variable_values=variables, context=self.user
-        )
-
-        self.assertEqual(mutation_result["data"]["deleteTag"]["ok"], False)
-        self.assertEqual(mutation_result["data"]["deleteTag"]["error"], None)
-        self.assertEqual(
-            mutation_result["data"]["deleteTag"]["errorCode"], "POSSIBLE_FAILURE"
+            denied_data['removeTagFromPaste']['__typename'],
+            'PermissionDeniedError',
         )
         self.assertEqual(
-            mutation_result["data"]["deleteTag"]["response"], "No such tag"
+            denied_data['removeTagFromPaste']['message'],
+            'You cannot edit this paste.',
         )
+        self.assertEqual(
+            removed_data['removeTagFromPaste']['__typename'],
+            'TagRemovedFromPaste',
+        )
+        self.assertEqual(self.paste.tags.count(), 0)

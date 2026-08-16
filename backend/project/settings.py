@@ -4,7 +4,7 @@ from pathlib import Path
 from celery.schedules import crontab
 # 3rd-Party
 from configurations import Configuration, values
-from gqlauth.settings_type import GqlAuthSettings, email_field, username_field
+from gqlauth.settings_type import GqlAuthSettings, username_field
 
 from project.env import BASE_DIR, env
 from project.helpers import parse_env_bool, resolve_database_settings, resolve_email_settings
@@ -49,6 +49,7 @@ class Common(Configuration):
         'django.middleware.common.CommonMiddleware',
         'django.middleware.csrf.CsrfViewMiddleware',
         'django.contrib.auth.middleware.AuthenticationMiddleware',
+        'api.middleware.JWTAuthenticationMiddleware',
         'django.contrib.messages.middleware.MessageMiddleware',
         'django.middleware.clickjacking.XFrameOptionsMiddleware',
     ]
@@ -60,7 +61,8 @@ class Common(Configuration):
     AUTH_USER_MODEL = "users.User"
 
     GQL_AUTH = GqlAuthSettings(
-        LOGIN_FIELDS={email_field, username_field},
+        LOGIN_FIELDS={username_field},
+        LOGIN_REQUIRE_CAPTCHA=False,
     )
 
     ROOT_URLCONF = 'project.urls'
@@ -233,3 +235,26 @@ class CI(Common):
             'PORT': 5432,
         }
     }
+
+
+class Test(Common):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
+    }
+    MIGRATION_MODULES = {
+        'users': None,
+        'pastes': None,
+        'reports': None,
+        'core': None,
+    }
+    EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+    PASSWORD_HASHERS = [
+        'django.contrib.auth.hashers.MD5PasswordHasher',
+    ]
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_TASK_EAGER_PROPAGATES = True
+    CELERY_BROKER_URL = 'memory://'
+    CELERY_RESULT_BACKEND = 'cache+memory://'

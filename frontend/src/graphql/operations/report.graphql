@@ -1,0 +1,53 @@
+query PasteReports {
+  pasteReports {
+    ...PasteReportFields
+  }
+}
+
+query UserReports {
+  userReports {
+    ...UserReportFields
+  }
+}
+
+mutation ReportPaste($dataInput: ReportPasteInput!) {
+  reportPaste(dataInput: $dataInput) {
+    __typename
+    ... on PasteReported {
+      message
+    }
+    ... on PasteNotFoundError {
+      ...ErrorFields
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}
+
+mutation ReportUser($dataInput: ReportUserInput!) {
+  reportUser(dataInput: $dataInput) {
+    __typename
+    ... on UserReported {
+      message
+    }
+    ... on NotAuthenticatedError {
+      ...ErrorFields
+    }
+    ... on UserNotFoundError {
+      ...ErrorFields
+    }
+    ... on ValidationError {
+      ...ValidationErrorFields
+    }
+    ... on OperationFailedError {
+      ...ErrorFields
+    }
+  }
+}

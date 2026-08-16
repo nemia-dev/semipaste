@@ -1,6 +1,6 @@
 import strawberry
 import strawberry_django
-from strawberry import auto, relay
+from strawberry import auto
 
 from apps.pastes.graphql.types import PasteBinType
 from apps.pastes.models import PasteBin
@@ -10,8 +10,8 @@ from apps.users.models import User
 
 
 @strawberry_django.type(Report)
-class PasteReportType(relay.Node):
-    id: relay.NodeID[int]
+class PasteReportType:
+    id: auto
 
     reason: auto
     author: UserType
@@ -25,8 +25,8 @@ class PasteReportType(relay.Node):
 
 
 @strawberry_django.type(Report)
-class UserReportType(relay.Node):
-    id: relay.NodeID[int]
+class UserReportType:
+    id: auto
 
     reason: auto
     author: UserType
@@ -37,4 +37,3 @@ class UserReportType(relay.Node):
             return None
 
         return self.content_object
-
