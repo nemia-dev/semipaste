@@ -98,6 +98,48 @@
   }
 }
 
+@utility app-text {
+  color: var(--app-foreground);
+}
+
+@utility app-muted {
+  color: var(--app-muted);
+}
+
+@utility app-surface {
+  background-color: var(--app-surface);
+  color: var(--app-foreground);
+}
+
+@utility app-surface-raised {
+  background-color: var(--app-surface-raised);
+  color: var(--app-foreground);
+}
+
+@utility app-surface-muted {
+  background-color: var(--app-surface-muted);
+  color: var(--app-foreground);
+}
+
+@utility app-control {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--app-border);
+  background-color: var(--app-surface-raised);
+  color: var(--app-foreground);
+}
+
+@utility app-code {
+  background-color: var(--app-code-background);
+  color: var(--app-code-foreground);
+}
+
+@utility app-accent-soft {
+  border-color: var(--app-primary-border);
+  background-color: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
@@ -107,17 +149,27 @@
 }
 
 :root {
-  color: #e2e8f0;
-  background-color: #05070d;
+  color: #172033;
+  background-color: #f7f8fc;
   font-family: "Geist Variable", sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  --app-background: #05070d;
-  --app-surface: #090d18;
-  --app-surface-raised: #101624;
-  --app-border: rgb(255 255 255 / 0.1);
-  --app-primary: #a78bfa;
-  --app-accent: #22d3ee;
+  --app-background: #f7f8fc;
+  --app-foreground: #172033;
+  --app-surface: #ffffff;
+  --app-surface-raised: #f1f4f8;
+  --app-surface-muted: #e9eef5;
+  --app-muted: #667085;
+  --app-border: #dce3ec;
+  --app-primary: #5b4bdb;
+  --app-primary-foreground: #ffffff;
+  --app-primary-soft: rgb(91 75 219 / 0.11);
+  --app-primary-border: rgb(91 75 219 / 0.28);
+  --app-primary-shadow: rgb(91 75 219 / 0.22);
+  --app-code-background: #111827;
+  --app-code-foreground: #e5e7eb;
+  --app-glow-one: rgb(125 211 252 / 0.2);
+  --app-glow-two: rgb(196 181 253 / 0.2);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -161,10 +213,12 @@ body {
   min-width: 320px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  color: var(--app-foreground);
   background:
-    radial-gradient(circle at 12% -10%, rgb(34 211 238 / 0.08), transparent 30rem),
-    radial-gradient(circle at 88% 0%, rgb(167 139 250 / 0.1), transparent 32rem),
+    radial-gradient(circle at 12% -10%, var(--app-glow-one), transparent 30rem),
+    radial-gradient(circle at 88% 0%, var(--app-glow-two), transparent 32rem),
     var(--app-background);
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 code {
@@ -230,6 +284,22 @@ textarea {
 }
 
 .dark {
+  --app-background: #090b10;
+  --app-foreground: #edf2f7;
+  --app-surface: #11151c;
+  --app-surface-raised: #181e27;
+  --app-surface-muted: #202832;
+  --app-muted: #94a3b8;
+  --app-border: rgb(255 255 255 / 0.12);
+  --app-primary: #a79bff;
+  --app-primary-foreground: #151128;
+  --app-primary-soft: rgb(167 155 255 / 0.14);
+  --app-primary-border: rgb(167 155 255 / 0.34);
+  --app-primary-shadow: rgb(167 155 255 / 0.24);
+  --app-code-background: #0b1018;
+  --app-code-foreground: #e5e7eb;
+  --app-glow-one: rgb(34 211 238 / 0.12);
+  --app-glow-two: rgb(167 139 250 / 0.14);
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -261,6 +331,41 @@ textarea {
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+.code-editor .cm-editor {
+  min-height: 560px;
+  background-color: var(--app-code-background);
+  color: var(--app-code-foreground);
+  font-size: 0.875rem;
+}
+
+.code-editor .cm-scroller {
+  overflow: auto;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  line-height: 1.7;
+  padding: 1rem 0;
+}
+
+.code-editor .cm-content {
+  min-height: 528px;
+  padding: 0 1rem;
+  caret-color: var(--app-primary);
+}
+
+.code-editor .cm-gutters {
+  border-right: 1px solid rgb(255 255 255 / 0.08);
+  background-color: var(--app-code-background);
+  color: rgb(148 163 184 / 0.7);
+}
+
+.code-editor .cm-activeLine,
+.code-editor .cm-activeLineGutter {
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+.code-editor .cm-focused {
+  outline: none;
 }
 
 @layer base {

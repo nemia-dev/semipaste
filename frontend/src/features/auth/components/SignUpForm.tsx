@@ -43,12 +43,12 @@ export function SignUpForm({ onSignIn, onRegistered }: SignUpFormProps) {
     return (
         <div className="grid gap-5">
             <div className="grid justify-items-center gap-3 text-center">
-                <span className="flex size-12 items-center justify-center rounded-lg border border-violet-400/40 bg-violet-500/15 text-violet-300 shadow-[0_0_26px_rgba(139,92,246,0.22)]">
+                <span className="app-accent-soft flex size-12 items-center justify-center rounded-xl border shadow-[0_0_26px_var(--app-primary-shadow)]">
                     <Sparkles className="size-7" />
                 </span>
                 <div>
-                    <h1 className="text-2xl font-semibold text-white">Create your account</h1>
-                    <p className="mt-1 text-sm text-slate-400">Start saving and sharing your drops.</p>
+                    <h1 className="text-2xl font-semibold text-[var(--app-foreground)]">Create your account</h1>
+                    <p className="mt-1 text-sm text-[var(--app-muted)]">Start saving and sharing your drops.</p>
                 </div>
             </div>
 
@@ -68,14 +68,14 @@ export function SignUpForm({ onSignIn, onRegistered }: SignUpFormProps) {
 
                 {error && <p className="text-sm text-rose-300">{error}</p>}
 
-                <Button className="h-11 bg-violet-500 text-white hover:bg-violet-400" disabled={loading} type="submit">
+                <Button className="h-11 bg-[var(--app-primary)] text-[var(--app-primary-foreground)] hover:brightness-110" disabled={loading} type="submit">
                     {loading ? "Creating account..." : "Create account"}
                 </Button>
             </form>
 
-            <p className="text-center text-sm text-slate-400">
+            <p className="text-center text-sm text-[var(--app-muted)]">
                 Already have an account?{" "}
-                <button className="font-medium text-violet-300 hover:text-violet-200" onClick={onSignIn} type="button">
+                <button className="font-medium text-[var(--app-primary)] hover:underline" onClick={onSignIn} type="button">
                     Sign in
                 </button>
             </p>
@@ -96,9 +96,9 @@ function Field({
 }) {
     return (
         <div className="grid gap-2">
-            <Label className="text-slate-200" htmlFor={id}>{label}</Label>
-            <div className="relative [&_input]:h-11 [&_input]:border-white/10 [&_input]:bg-[#080c16] [&_input]:pl-10 [&_input]:text-slate-100">
-                <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Label className="text-[var(--app-foreground)]" htmlFor={id}>{label}</Label>
+            <div className="relative [&_input]:app-control [&_input]:h-11 [&_input]:pl-10 [&_input]:placeholder:text-[var(--app-muted)]">
+                <Icon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--app-muted)]" />
                 {children}
             </div>
         </div>

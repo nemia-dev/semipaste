@@ -1,6 +1,6 @@
 import json
 
-from django.test import TestCase
+from django.test import Client, TestCase
 from gqlauth.models import UserStatus
 
 from apps.users.models import User
@@ -30,6 +30,30 @@ class TestGraphQLHttpEndpoint(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('languages', payload['data'])
         self.assertGreater(len(payload['data']['languages']), 0)
+        language_values = [language['value'] for language in payload['data']['languages']]
+        self.assertEqual(len(language_values), len(set(language_values)))
+
+    def test_graphql_api_does_not_require_a_csrf_cookie(self) -> None:
+        client = Client(enforce_csrf_checks=True)
+        response = client.post(
+            '/api/v1/',
+            data=json.dumps(
+                {
+                    'query': '''
+                    query {
+                      languages {
+                        value
+                        label
+                      }
+                    }
+                    '''
+                }
+            ),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('languages', response.json()['data'])
 
     def test_wsgi_application_imports_under_test_configuration(self) -> None:
         from project.wsgi import application

@@ -218,6 +218,8 @@ services:
       VITE_HOST: "0.0.0.0"
       VITE_PORT: ${FRONTEND_PORT:-3000}
       VITE_BACKEND_URL: "http://backend-dev:${BACKEND_PORT:-8000}"
+      VITE_USE_POLLING: "true"
+      VITE_WATCH_INTERVAL: "250"
     volumes:
       - ./frontend:/app
       - /app/node_modules

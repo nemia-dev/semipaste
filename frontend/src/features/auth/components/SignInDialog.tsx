@@ -31,14 +31,14 @@ export function SignInDialog() {
             <DialogTrigger
                 render={
                     <button
-                        className="inline-flex h-11 items-center justify-center rounded-lg border border-violet-400/70 px-5 text-sm font-medium text-violet-300 transition-colors hover:bg-violet-500/10 hover:text-violet-200"
+                        className="inline-flex h-10 items-center justify-center rounded-xl border border-[var(--app-primary-border)] px-4 text-sm font-medium text-[var(--app-primary)] transition-colors hover:bg-[var(--app-primary-soft)]"
                         type="button"
                     />
                 }
             >
                 {authenticated ? "Account" : "Sign In"}
             </DialogTrigger>
-            <DialogContent className="max-w-[calc(100%-2rem)] border border-violet-400/25 bg-[#060a13] p-6 text-slate-100 ring-violet-400/20 sm:max-w-md">
+            <DialogContent className="app-surface max-w-[calc(100%-2rem)] border border-[var(--app-border)] p-6 ring-[var(--app-primary-soft)] sm:max-w-md">
                 {authenticated ? (
                     <AuthenticatedPanel close={() => setOpen(false)} />
                 ) : mode === "sign-up" ? (
@@ -73,11 +73,11 @@ function AuthenticatedPanel({ close }: { close: () => void }) {
         <div className="grid gap-5 py-4 text-center">
             <CheckCircle2 className="mx-auto size-10 text-emerald-400" />
             <div>
-                <h1 className="text-2xl font-semibold text-white">You are signed in</h1>
-                <p className="mt-1 text-sm text-slate-400">Your JWT session is active in this browser.</p>
+                <h1 className="text-2xl font-semibold text-[var(--app-foreground)]">You are signed in</h1>
+                <p className="mt-1 text-sm text-[var(--app-muted)]">Your JWT session is active in this browser.</p>
             </div>
             <Button
-                className="h-11 border-white/10 text-slate-200 hover:bg-white/5"
+                className="h-11 border-[var(--app-border)] text-[var(--app-foreground)] hover:bg-[var(--app-surface-muted)]"
                 onClick={() => {
                     clearAuthSession();
                     close();
@@ -120,15 +120,15 @@ function VerifyAccountForm({ onSignIn, username }: { onSignIn: () => void; usern
     return (
         <div className="grid gap-5">
             <div className="text-center">
-                <h1 className="text-2xl font-semibold text-white">Verify your email</h1>
-                <p className="mt-1 text-sm text-slate-400">Enter the code sent to your inbox to activate your account.</p>
+                <h1 className="text-2xl font-semibold text-[var(--app-foreground)]">Verify your email</h1>
+                <p className="mt-1 text-sm text-[var(--app-muted)]">Enter the code sent to your inbox to activate your account.</p>
             </div>
             <form className="grid gap-4" onSubmit={handleSubmit}>
                 <div className="grid gap-2">
-                    <Label className="text-slate-200" htmlFor="verification-code">Verification code</Label>
+                <Label className="text-[var(--app-foreground)]" htmlFor="verification-code">Verification code</Label>
                     <Input
                         autoComplete="one-time-code"
-                        className="h-11 border-white/10 bg-[#080c16] text-slate-100"
+                        className="app-control h-11"
                         id="verification-code"
                         onChange={(event) => setToken(event.target.value)}
                         required
@@ -137,11 +137,11 @@ function VerifyAccountForm({ onSignIn, username }: { onSignIn: () => void; usern
                 </div>
                 {error && <p className="text-sm text-rose-300">{error}</p>}
                 {message && <p className="text-sm text-emerald-300">{message}</p>}
-                <Button className="h-11 bg-violet-500 text-white hover:bg-violet-400" disabled={loading} type="submit">
+                <Button className="h-11 bg-[var(--app-primary)] text-[var(--app-primary-foreground)] hover:brightness-110" disabled={loading} type="submit">
                     {loading ? "Verifying..." : "Verify account"}
                 </Button>
             </form>
-            <button className="text-sm font-medium text-violet-300 hover:text-violet-200" onClick={onSignIn} type="button">
+            <button className="text-sm font-medium text-[var(--app-primary)] hover:underline" onClick={onSignIn} type="button">
                 Sign in as {username || "a different user"}
             </button>
         </div>

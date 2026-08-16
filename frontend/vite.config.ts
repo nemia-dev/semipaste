@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
 
     const backendUrl = env.VITE_BACKEND_URL || "http://localhost:8000";
     const frontendPort = Number(env.VITE_FRONTEND_PORT || env.FRONTEND_PORT || 5173);
+    const usePolling = env.VITE_USE_POLLING === "true";
+    const watchInterval = Number(env.VITE_WATCH_INTERVAL || 200);
 
     return {
         plugins: [
@@ -25,6 +27,8 @@ export default defineConfig(({ mode }) => {
             strictPort: true,
             allowedHosts: true,
             watch: {
+                usePolling,
+                interval: usePolling ? watchInterval : undefined,
                 ignored: [
                     "**/.idea/**",
                     "**/.pnpm-store/**",

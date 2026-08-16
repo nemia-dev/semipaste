@@ -14,7 +14,7 @@ const options = [
 
 export function VisibilityToggle({ onChange, value }: VisibilityToggleProps) {
     return (
-        <div className="grid h-11 grid-cols-2 overflow-hidden rounded-lg border border-white/10 bg-[#080c16]">
+        <div className="app-control grid h-11 grid-cols-2 overflow-hidden rounded-xl">
             {options.map(({ icon: Icon, label, value: optionValue }) => {
                 const active = value === optionValue;
 
@@ -22,8 +22,8 @@ export function VisibilityToggle({ onChange, value }: VisibilityToggleProps) {
                     <button
                         aria-pressed={active}
                         className={cn(
-                            "inline-flex min-w-0 items-center justify-center gap-2 border-r border-white/10 px-3 text-sm text-slate-300 last:border-r-0",
-                            active && "border border-violet-400/70 bg-violet-500/14 text-violet-200",
+                            "inline-flex min-w-0 items-center justify-center gap-2 border-r border-[var(--app-border)] px-3 text-sm text-[var(--app-muted)] last:border-r-0",
+                            active && "app-accent-soft border-[var(--app-primary)]",
                         )}
                         key={optionValue}
                         onClick={() => onChange(optionValue)}

@@ -59,12 +59,12 @@ export function SignInForm({
     return (
         <div className="grid gap-5">
             <div className="grid justify-items-center gap-3 text-center">
-                <span className="flex size-12 items-center justify-center rounded-lg border border-violet-400/40 bg-violet-500/15 text-violet-300 shadow-[0_0_26px_rgba(139,92,246,0.22)]">
+                <span className="app-accent-soft flex size-12 items-center justify-center rounded-xl border shadow-[0_0_26px_var(--app-primary-shadow)]">
                     <Sparkles className="size-7" />
                 </span>
                 <div>
-                    <h1 className="text-2xl font-semibold text-white">Sign in to CodeDrop</h1>
-                    <p className="mt-1 text-sm text-slate-400">
+                    <h1 className="text-2xl font-semibold text-[var(--app-foreground)]">Sign in to CodeDrop</h1>
+                    <p className="mt-1 text-sm text-[var(--app-muted)]">
                         Continue saving, sharing, and managing your drops.
                     </p>
                 </div>
@@ -72,14 +72,14 @@ export function SignInForm({
 
             <form className="grid gap-4" onSubmit={handleSubmit}>
                 <div className="grid gap-2">
-                    <Label className="text-slate-200" htmlFor={`${idPrefix}-username`}>
+                    <Label className="text-[var(--app-foreground)]" htmlFor={`${idPrefix}-username`}>
                         Username
                     </Label>
                     <div className="relative">
-                        <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                        <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--app-muted)]" />
                         <Input
                             autoComplete="username"
-                            className="h-11 border-white/10 bg-[#080c16] pl-10 text-slate-100 placeholder:text-slate-500"
+                            className="app-control h-11 pl-10 placeholder:text-[var(--app-muted)]"
                             id={`${idPrefix}-username`}
                             onChange={(event) => setUsername(event.target.value)}
                             placeholder="Your username"
@@ -91,14 +91,14 @@ export function SignInForm({
                 </div>
 
                 <div className="grid gap-2">
-                    <Label className="text-slate-200" htmlFor={`${idPrefix}-password`}>
+                    <Label className="text-[var(--app-foreground)]" htmlFor={`${idPrefix}-password`}>
                         Password
                     </Label>
                     <div className="relative">
-                        <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+                        <LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--app-muted)]" />
                         <Input
                             autoComplete="current-password"
-                            className="h-11 border-white/10 bg-[#080c16] pl-10 text-slate-100 placeholder:text-slate-500"
+                            className="app-control h-11 pl-10 placeholder:text-[var(--app-muted)]"
                             id={`${idPrefix}-password`}
                             onChange={(event) => setPassword(event.target.value)}
                             placeholder="Enter your password"
@@ -109,10 +109,10 @@ export function SignInForm({
                     </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-[var(--app-muted)]">
                     <Checkbox
                         checked={remember}
-                        className="border-white/20 bg-[#080c16]"
+                        className="border-[var(--app-border)] bg-[var(--app-surface-raised)]"
                         onCheckedChange={(checked) => setRemember(checked === true)}
                     />
                     Remember me
@@ -121,7 +121,7 @@ export function SignInForm({
                 {error && <p className="text-sm text-rose-300">{error}</p>}
 
                 <Button
-                    className="h-11 bg-violet-500 text-white hover:bg-violet-400"
+                    className="h-11 bg-[var(--app-primary)] text-[var(--app-primary-foreground)] hover:brightness-110"
                     disabled={loading}
                     type="submit"
                 >
@@ -129,10 +129,10 @@ export function SignInForm({
                 </Button>
             </form>
 
-            <p className="text-center text-sm text-slate-400">
+            <p className="text-center text-sm text-[var(--app-muted)]">
                 New here?{" "}
                 <button
-                    className="font-medium text-violet-300 hover:text-violet-200"
+                    className="font-medium text-[var(--app-primary)] hover:underline"
                     onClick={onSignUp}
                     type="button"
                 >
