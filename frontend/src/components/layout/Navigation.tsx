@@ -3,6 +3,7 @@ import {
     FileText,
     Globe2,
     Moon,
+    Plus,
     Search,
     Sparkles,
     Sun,
@@ -15,10 +16,15 @@ const navLinkClass =
     "inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-[var(--app-muted)] transition-colors hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-foreground)]";
 const mobileNavLinkClass =
     "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-[var(--app-border)] px-3 text-sm font-medium text-[var(--app-muted)]";
+const primaryNavLinkClass =
+    "inline-flex h-10 items-center gap-2 rounded-xl bg-[#321066] px-4 text-sm font-semibold text-white";
+const mobilePrimaryNavLinkClass =
+    "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#321066] px-3 text-sm font-semibold text-white";
 
 const navItems = [
-    { icon: Globe2, label: "Explore", to: "/explore" as const },
-    { icon: FileText, label: "My pastes", to: "/my-pastes" as const },
+    { icon: Globe2, label: "Explore", to: "/explore" as const, primary: false },
+    { icon: FileText, label: "My pastes", to: "/my-pastes" as const, primary: false },
+    { icon: Plus, label: "New drop", to: "/" as const, primary: true },
 ];
 
 export function Navigation() {
@@ -28,9 +34,9 @@ export function Navigation() {
     return (
         <header className="sticky top-0 z-40 border-b border-[var(--app-border)] bg-[color-mix(in_srgb,var(--app-background),transparent_8%)] backdrop-blur-xl">
             <PageContainer className="py-3">
-                <div className="flex min-h-11 items-center gap-3 lg:gap-6">
+                <div className="relative flex min-h-11 items-center gap-3 lg:gap-6">
                     <Link to="/" className="flex shrink-0 items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--app-primary)] text-[var(--app-primary-foreground)] shadow-[0_10px_30px_var(--app-primary-shadow)]">
+                        <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--app-primary)] text-[var(--app-primary-foreground)]">
                             <Sparkles className="size-5" />
                         </span>
                         <span className="text-xl font-semibold tracking-tight text-[var(--app-foreground)] sm:text-2xl">
@@ -38,7 +44,7 @@ export function Navigation() {
                         </span>
                     </Link>
 
-                    <label className="relative hidden h-10 max-w-md flex-1 items-center lg:flex">
+                    <label className="relative hidden h-10 w-full max-w-md items-center lg:absolute lg:left-1/2 lg:top-1/2 lg:flex lg:-translate-x-1/2 lg:-translate-y-1/2">
                         <Search className="pointer-events-none absolute left-3.5 size-4 text-[var(--app-muted)]" />
                         <input
                             className="app-control h-full w-full rounded-xl pl-10 pr-16 text-sm outline-none transition focus:border-[var(--app-primary)] focus:ring-3 focus:ring-[var(--app-primary-soft)]"
@@ -51,10 +57,14 @@ export function Navigation() {
                     </label>
 
                     <nav className="ml-auto hidden items-center gap-1 md:flex">
-                        {navItems.map(({ icon: Icon, label, to }) => (
+                        {navItems.map(({ icon: Icon, label, primary, to }) => (
                             <Link
-                                activeProps={{ className: `${navLinkClass} bg-[var(--app-primary-soft)] text-[var(--app-primary)]` }}
-                                className={navLinkClass}
+                                activeProps={{
+                                    className: primary
+                                        ? primaryNavLinkClass
+                                        : `${navLinkClass} bg-[var(--app-primary-soft)] text-[var(--app-primary)]`,
+                                }}
+                                className={primary ? primaryNavLinkClass : navLinkClass}
                                 key={to}
                                 to={to}
                             >
@@ -87,10 +97,14 @@ export function Navigation() {
                             type="search"
                         />
                     </label>
-                    {navItems.map(({ icon: Icon, label, to }) => (
+                    {navItems.map(({ icon: Icon, label, primary, to }) => (
                         <Link
-                            activeProps={{ className: `${mobileNavLinkClass} bg-[var(--app-primary-soft)] text-[var(--app-primary)]` }}
-                            className={mobileNavLinkClass}
+                            activeProps={{
+                                className: primary
+                                    ? mobilePrimaryNavLinkClass
+                                    : `${mobileNavLinkClass} bg-[var(--app-primary-soft)] text-[var(--app-primary)]`,
+                            }}
+                            className={primary ? mobilePrimaryNavLinkClass : mobileNavLinkClass}
                             key={to}
                             to={to}
                         >
