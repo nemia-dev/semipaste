@@ -369,7 +369,7 @@ type PermissionDeniedError implements Error {
 }
 
 type Query {
-  explorePastes(language: String = null, tag: String = null, mode: PasteFeedMode! = LATEST, period: PasteFeedPeriod! = ALL, page: Int! = 1, pageSize: Int! = 12): ExplorePastes!
+    explorePastes(language: String = null, tag: String = null, search: String = null, mode: PasteFeedMode! = LATEST, period: PasteFeedPeriod! = ALL, page: Int! = 1, pageSize: Int! = 12): ExplorePastes!
   activePasteBins(mode: PasteFeedMode! = LATEST, period: PasteFeedPeriod! = ALL): [PasteBinType!]!
   expiredPasteBins: [PasteBinType!]!
   pasteTags: [PasteTagType!]!

@@ -8,6 +8,12 @@ import {
 } from "@/components/ui/select";
 import type { PasteFeedMode } from "@/graphql/generated";
 
+const sortOptions = [
+    { label: "Newest", value: "LATEST" },
+    { label: "Top rated", value: "TOP" },
+    { label: "Trending", value: "HOT" },
+] as const;
+
 export function DropSortSelect({
     onValueChange,
     value,
@@ -17,18 +23,28 @@ export function DropSortSelect({
 }) {
     return (
         <label className="block">
-            <span className="mb-2 block text-xs font-medium text-slate-400">Sort by</span>
-            <Select onValueChange={(nextValue) => onValueChange(nextValue as PasteFeedMode)} value={value}>
-                <SelectTrigger className="h-10 w-full border-white/10 bg-[#080c16] px-3 text-slate-200">
+            <span className="mb-2 block text-xs font-medium text-[var(--app-muted)]">Sort by</span>
+            <Select
+                items={sortOptions}
+                onValueChange={(nextValue) => onValueChange(nextValue as PasteFeedMode)}
+                value={value}
+            >
+                <SelectTrigger className="app-control h-11 w-full px-3">
                     <span className="inline-flex items-center gap-2">
-                        <ArrowUpDown className="size-4 text-slate-300" />
-                        <SelectValue />
+                        <ArrowUpDown className="size-4 text-[var(--app-primary)]" />
+                        <SelectValue>
+                            {(selectedValue) =>
+                                sortOptions.find((option) => option.value === selectedValue)?.label ?? "Select sorting"
+                            }
+                        </SelectValue>
                     </span>
                 </SelectTrigger>
-                <SelectContent className="border-white/10 bg-[#101624] text-slate-200">
-                    <SelectItem value="LATEST">Newest</SelectItem>
-                    <SelectItem value="TOP">Top rated</SelectItem>
-                    <SelectItem value="HOT">Trending</SelectItem>
+                <SelectContent className="app-surface-raised border-[var(--app-border)] text-[var(--app-foreground)]">
+                    {sortOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                        </SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </label>

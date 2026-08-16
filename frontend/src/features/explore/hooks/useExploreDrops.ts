@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@apollo/client";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import {
     ExplorePastesDocument,
     LanguagesDocument,
@@ -23,8 +23,10 @@ export function useExploreDrops() {
     const [page, setPage] = useState(1);
     const [period, setPeriod] = useState<PasteFeedPeriod>("ALL");
     const [ratingError, setRatingError] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
     const [tag, setTag] = useState("");
     const [view, setView] = useState<ExploreView>("list");
+    const deferredSearch = useDeferredValue(search);
     const { data: languagesData } = useQuery(LanguagesDocument);
     const { data, error, loading, refetch } = useQuery(ExplorePastesDocument, {
         fetchPolicy: "cache-and-network",
@@ -34,6 +36,7 @@ export function useExploreDrops() {
             page,
             pageSize: PAGE_SIZE,
             period,
+            search: deferredSearch.trim() || null,
             tag: tag || null,
         },
     });
@@ -41,6 +44,9 @@ export function useExploreDrops() {
     const [removePasteRating, { loading: isRemovingRating }] = useMutation(RemovePasteRatingDocument);
 
     const explore = data?.explorePastes;
+    const languages = Array.from(
+        new Map((languagesData?.languages ?? []).map((item) => [item.value, item])).values(),
+    );
 
     function updateLanguage(value: string) {
         setLanguage(value);
@@ -49,6 +55,11 @@ export function useExploreDrops() {
 
     function updateTag(value: string) {
         setTag(value);
+        setPage(1);
+    }
+
+    function updateSearch(value: string) {
+        setSearch(value);
         setPage(1);
     }
 
@@ -103,7 +114,7 @@ export function useExploreDrops() {
         featuredPaste: explore?.featuredPaste ? toPasteSummary(explore.featuredPaste) : null,
         isRating: isRating || isRemovingRating,
         language,
-        languages: languagesData?.languages ?? [],
+        languages,
         loading,
         mode,
         page: explore?.page ?? page,
@@ -111,6 +122,7 @@ export function useExploreDrops() {
         period,
         popularLanguages: explore?.popularLanguages ?? [],
         ratingError,
+        search,
         setMode: updateMode,
         setPage,
         setPeriod: updatePeriod,
@@ -120,6 +132,7 @@ export function useExploreDrops() {
         tag,
         toggleLike,
         trendingTags: explore?.trendingTags ?? [],
+        updateSearch,
         updateLanguage,
         updateTag,
         view,

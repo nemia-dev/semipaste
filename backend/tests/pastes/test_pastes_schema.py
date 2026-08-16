@@ -300,6 +300,56 @@ class TestPasteSchema(StrawberryGraphQLTestCase):
         self.assertEqual(explore['stats'], {'totalPastes': 2, 'totalLikes': 1, 'contributors': 2})
         self.assertEqual(explore['featuredPaste'], {'title': matching_paste.title})
 
+    def test_explore_pastes_searches_by_title_or_author(self) -> None:
+        title_match = PasteBin.objects.create(
+            title='Unique search title',
+            text='Body',
+            visible=True,
+            expire_after=PasteExpireChoices.DAY,
+            author=self.user,
+        )
+        author_match_user = User.objects.create_user(
+            username='search-author',
+            email='search-author@example.com',
+            password='secret123',
+        )
+        author_match = PasteBin.objects.create(
+            title='Another paste',
+            text='Body',
+            visible=True,
+            expire_after=PasteExpireChoices.DAY,
+            author=author_match_user,
+        )
+        PasteBin.objects.create(
+            title='Unrelated paste',
+            text='Body',
+            visible=True,
+            expire_after=PasteExpireChoices.DAY,
+            author=self.user,
+        )
+
+        query = """
+        query ExplorePastes($search: String!) {
+          explorePastes(search: $search) {
+            pastes {
+              title
+            }
+          }
+        }
+        """
+
+        title_data = self.execute_graphql(query, variables={'search': 'unique search'})
+        author_data = self.execute_graphql(query, variables={'search': 'search-author'})
+
+        self.assertEqual(
+            title_data['explorePastes']['pastes'],
+            [{'title': title_match.title}],
+        )
+        self.assertEqual(
+            author_data['explorePastes']['pastes'],
+            [{'title': author_match.title}],
+        )
+
     def test_edit_paste_updates_fields_and_tags(self) -> None:
         paste = PasteBin.objects.create(
             title='Original title',

@@ -54,6 +54,7 @@ class PasteBinQuery:
         info: Info,
         language: str | None = None,
         tag: str | None = None,
+        search: str | None = None,
         mode: PasteFeedMode = PasteFeedMode.LATEST,
         period: PasteFeedPeriod = PasteFeedPeriod.ALL,
         page: int = 1,
@@ -70,6 +71,11 @@ class PasteBinQuery:
 
         if tag:
             filtered_pastes = filtered_pastes.filter(tags__name=tag.strip().lower())
+
+        if search and (search := search.strip()):
+            filtered_pastes = filtered_pastes.filter(
+                Q(title__icontains=search) | Q(author__username__icontains=search)
+            ).distinct()
 
         if mode == PasteFeedMode.TOP:
             filtered_pastes = apply_period_filter(filtered_pastes, period)

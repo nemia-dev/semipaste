@@ -10,21 +10,23 @@ export function ExplorePagination({ onPageChange, page, totalPages }: ExplorePag
     if (totalPages <= 1) return null;
 
     return (
-        <div className="mt-3 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center gap-3">
             <button
-                className="inline-flex h-9 items-center gap-1 rounded-md border border-white/10 px-3 text-sm text-slate-300 disabled:opacity-40"
+                aria-label="Previous page"
+                className="app-control inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={page === 1}
                 onClick={() => onPageChange(page - 1)}
                 type="button"
             >
                 <ChevronLeft className="size-4" />
-                Prev
+                Previous
             </button>
-            <span className="text-sm text-slate-400">
-                Page {page} of {totalPages}
+            <span className="text-sm text-[var(--app-muted)]">
+                Page <strong className="font-semibold text-[var(--app-foreground)]">{page}</strong> of {totalPages}
             </span>
             <button
-                className="inline-flex h-9 items-center gap-1 rounded-md border border-white/10 px-3 text-sm text-slate-300 disabled:opacity-40"
+                aria-label="Next page"
+                className="app-control inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={page === totalPages}
                 onClick={() => onPageChange(page + 1)}
                 type="button"

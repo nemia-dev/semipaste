@@ -1,15 +1,10 @@
-import { FileText, Globe2, Lock, UserRound } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { FileText, UserRound } from "lucide-react";
 import { LanguageBadge } from "@/components/paste/LanguageBadge";
 import { PasteRatingButtons } from "@/components/paste/PasteRatingButtons";
 import { PasteTags } from "@/components/paste/PasteTags";
-import { cn } from "@/lib/utils";
 import type { PasteSummary } from "@/components/paste/types";
-
-const visibilityIcon = {
-    Public: Globe2,
-    Unlisted: Lock,
-    Private: Lock,
-};
+import { cn } from "@/lib/utils";
 
 export function PasteCard({
     isRating,
@@ -20,15 +15,21 @@ export function PasteCard({
     onLike?: (paste: PasteSummary) => void;
     paste: PasteSummary;
 }) {
-    const VisibilityIcon = visibilityIcon[paste.visibility];
-
     return (
-        <article className="grid min-w-[970px] grid-cols-[minmax(330px,1.75fr)_160px_170px_110px_100px_120px] items-center gap-5 border-b border-white/10 px-5 py-4 last:border-b-0">
-            <div className="grid grid-cols-[1.75rem_1fr] gap-x-4">
-                <FileText className="mt-1 size-6 text-violet-300" />
+        <article className="group grid min-w-[1100px] grid-cols-[minmax(420px,2.5fr)_190px_minmax(180px,1.2fr)_150px_110px] items-center gap-6 border-b border-[var(--app-border)] px-6 py-5 transition-colors last:border-b-0 hover:bg-[var(--app-surface-muted)]">
+            <div className="grid min-w-0 grid-cols-[2.5rem_1fr] gap-x-4">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-[var(--app-primary-soft)] text-[var(--app-primary)]">
+                    <FileText className="size-5" />
+                </span>
                 <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-slate-100">{paste.title}</h3>
-                    <p className="mt-1 truncate text-sm text-slate-400">{paste.description}</p>
+                    <Link
+                        className="block truncate text-sm font-semibold text-[var(--app-foreground)] hover:text-[var(--app-primary)]"
+                        params={{ pasteId: paste.id }}
+                        to="/pastes/$pasteId"
+                    >
+                        {paste.title}
+                    </Link>
+                    <p className="mt-1 truncate text-sm text-[var(--app-muted)]">{paste.description}</p>
                     <PasteTags className="mt-2" extraCount={paste.extraTagCount} tags={paste.tags} />
                 </div>
             </div>
@@ -38,20 +39,20 @@ export function PasteCard({
             <div
                 className={cn(
                     "inline-flex min-w-0 items-center gap-2 text-sm",
-                    paste.author.anonymous ? "text-violet-300" : "text-slate-200",
+                    paste.author.anonymous ? "text-[var(--app-primary)]" : "text-[var(--app-foreground)]",
                 )}
             >
                 {paste.author.avatar ? (
-                    <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-xs">
+                    <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--app-primary-soft)] text-xs font-semibold text-[var(--app-primary)]">
                         {paste.author.avatar}
                     </span>
                 ) : (
-                    <UserRound className="size-5 shrink-0 text-violet-300" />
+                    <UserRound className="size-5 shrink-0 text-[var(--app-primary)]" />
                 )}
                 <span className="truncate">{paste.author.name}</span>
             </div>
 
-            <span className="text-sm text-slate-300">{paste.createdAt}</span>
+            <span className="text-sm text-[var(--app-muted)]">{paste.createdAt}</span>
 
             <PasteRatingButtons
                 isRated={paste.isRated}
@@ -61,15 +62,6 @@ export function PasteCard({
                 ratingValue={paste.ratingValue}
             />
 
-            <span
-                className={cn(
-                    "inline-flex items-center gap-2 text-sm",
-                    paste.visibility === "Public" ? "text-violet-300" : "text-slate-300",
-                )}
-            >
-                <VisibilityIcon className="size-4" />
-                {paste.visibility}
-            </span>
         </article>
     );
 }

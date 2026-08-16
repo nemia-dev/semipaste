@@ -4,7 +4,7 @@ import { PasteCard } from "@/components/paste/PasteCard";
 import { cn } from "@/lib/utils";
 import type { PasteSummary } from "@/components/paste/types";
 
-const headers = ["Drop", "Language", "Author", "Created", "Likes", "Visibility"];
+const headers = ["Paste", "Language", "Author", "Created", "Likes"];
 
 export function PasteList({
     isRating,
@@ -24,10 +24,10 @@ export function PasteList({
     const pages = getVisiblePages(page, totalPages);
 
     return (
-        <section className="overflow-hidden rounded-lg border border-white/10 bg-[#060a13]">
+        <section className="app-surface overflow-hidden rounded-2xl border border-[var(--app-border)]">
             <div className="overflow-x-auto">
-                <div className="min-w-[970px]">
-                    <div className="grid grid-cols-[minmax(330px,1.75fr)_160px_170px_110px_100px_120px] gap-5 bg-white/[0.035] px-5 py-3 text-xs font-medium uppercase text-slate-400">
+                <div className="min-w-[1100px]">
+                    <div className="app-surface-muted grid grid-cols-[minmax(420px,2.5fr)_190px_minmax(180px,1.2fr)_150px_110px] gap-6 px-6 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--app-muted)]">
                         {headers.map((header) => (
                             <span key={header}>{header}</span>
                         ))}
@@ -39,7 +39,7 @@ export function PasteList({
             </div>
 
             {totalPages > 1 ? (
-                <div className="flex items-center justify-center gap-2 border-t border-white/10 px-4 py-3">
+                <div className="flex items-center justify-center gap-2 border-t border-[var(--app-border)] px-4 py-3">
                     <PaginationButton disabled={page === 1} onClick={() => onPageChange(page - 1)}>
                         <ChevronLeft className="size-4" />
                         Prev
@@ -77,8 +77,8 @@ function PaginationButton({
     return (
         <button
             className={cn(
-                "inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-md border border-white/10 px-2.5 text-sm text-slate-300 transition-colors hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-40",
-                active && "border-violet-400/60 bg-violet-500/80 text-white hover:bg-violet-500/80",
+                "app-control inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-xl px-2.5 text-sm text-[var(--app-muted)] transition-colors hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-40",
+                active && "app-accent-soft hover:bg-[var(--app-primary-soft)]",
             )}
             disabled={disabled}
             onClick={onClick}

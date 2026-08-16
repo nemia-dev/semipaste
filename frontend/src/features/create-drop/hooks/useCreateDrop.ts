@@ -38,7 +38,9 @@ export function useCreateDrop() {
     const [createPaste, { loading: isCreating }] = useMutation(CreatePasteDocument);
     const [addAttachment] = useMutation(AddAttachmentDocument);
 
-    const languages = data?.languages ?? [];
+    const languages = Array.from(
+        new Map((data?.languages ?? []).map((item) => [item.value, item])).values(),
+    );
 
     function updateField<Key extends keyof Omit<DropFormState, "tags" | "attachments">>(
         field: Key,

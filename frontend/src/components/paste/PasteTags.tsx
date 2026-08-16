@@ -14,13 +14,13 @@ export function PasteTags({
             {tags.map((tag) => (
                 <span
                     key={tag}
-                    className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-300"
+                    className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs text-[var(--app-muted)]"
                 >
                     {tag}
                 </span>
             ))}
             {extraCount ? (
-                <span className="rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-300">
+                <span className="rounded-lg border border-[var(--app-border)] bg-[var(--app-surface-muted)] px-2.5 py-1 text-xs text-[var(--app-muted)]">
                     +{extraCount}
                 </span>
             ) : null}

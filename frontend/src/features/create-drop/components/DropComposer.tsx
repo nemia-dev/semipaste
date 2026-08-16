@@ -33,6 +33,7 @@ export function DropComposer() {
         visibility,
     } = useCreateDrop();
     const selectedLanguage = languages.find((item) => item.value === language)?.label ?? "Plain text";
+    const languageOptions = languages.length ? languages : [{ label: "Plain Text", value: "text" }];
 
     return (
         <section className="app-surface w-full rounded-3xl border border-[var(--app-border)] p-4 shadow-[0_20px_60px_rgb(15_23_42/0.08)] sm:p-7">
@@ -55,14 +56,20 @@ export function DropComposer() {
                         <DropFormField label="Language">
                             <Select
                                 disabled={languagesLoading || Boolean(languagesError)}
+                                items={languageOptions}
                                 onValueChange={(value) => value && updateField("language", value)}
                                 value={language}
                             >
                                 <SelectTrigger className="app-control h-11 w-full px-3">
-                                    <SelectValue placeholder={languagesLoading ? "Loading languages..." : "Select language"} />
+                                    <SelectValue>
+                                        {(selectedValue) =>
+                                            languageOptions.find((item) => item.value === selectedValue)?.label ??
+                                            (languagesLoading ? "Loading languages..." : "Select language")
+                                        }
+                                    </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent className="app-surface-raised border-[var(--app-border)]">
-                                    {languages.map((item) => (
+                                    {languageOptions.map((item) => (
                                         <SelectItem key={item.value} value={item.value}>
                                             {item.label}
                                         </SelectItem>

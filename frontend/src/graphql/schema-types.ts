@@ -611,6 +611,7 @@ export type QueryExplorePastesArgs = {
   page?: Scalars['Int']['input'];
   pageSize?: Scalars['Int']['input'];
   period?: PasteFeedPeriod;
+  search?: InputMaybe<Scalars['String']['input']>;
   tag?: InputMaybe<Scalars['String']['input']>;
 };
 

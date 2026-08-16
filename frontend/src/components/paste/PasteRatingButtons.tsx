@@ -16,9 +16,9 @@ export function PasteRatingButtons({
 }) {
     return (
         <button
-            aria-label={isRated && ratingValue === 1 ? "Remove like" : "Like drop"}
+            aria-label={isRated && ratingValue === 1 ? "Remove like" : "Like paste"}
             className={cn(
-                "inline-flex h-8 items-center gap-2 rounded-md px-2 text-sm font-medium text-emerald-300 transition-colors hover:bg-emerald-500/10 disabled:cursor-wait disabled:opacity-60",
+                "inline-flex h-8 items-center gap-2 rounded-lg px-2 text-sm font-medium text-emerald-600 transition-colors hover:bg-emerald-500/10 disabled:cursor-wait disabled:opacity-60 dark:text-emerald-300",
                 isRated && ratingValue === 1 && "bg-emerald-500/15",
             )}
             disabled={isRating}

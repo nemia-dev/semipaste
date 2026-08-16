@@ -25,6 +25,7 @@ query Languages {
 query ExplorePastes(
   $language: String
   $tag: String
+  $search: String
   $mode: PasteFeedMode! = LATEST
   $period: PasteFeedPeriod! = ALL
   $page: Int! = 1
@@ -33,6 +34,7 @@ query ExplorePastes(
   explorePastes(
     language: $language
     tag: $tag
+    search: $search
     mode: $mode
     period: $period
     page: $page
